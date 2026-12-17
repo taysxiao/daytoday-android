@@ -157,7 +157,9 @@ fun InlineTodaySentence(
             normalTodos.forEachIndexed { index, item ->
                 InlineTodoToken(
                     item = item,
-                    trailing = if (index < normalTodos.lastIndex) copy.separator else "",
+                    // In editing mode the last item carries the separator that
+                    // precedes the inline input, so it can never start a line.
+                    trailing = if (index < normalTodos.lastIndex || mode == InlineUiMode.EDITING_TODO) copy.separator else "",
                     language = language,
                     style = style,
                     iconSize = iconSize,
@@ -172,7 +174,6 @@ fun InlineTodaySentence(
                     onValueChange = onDraftChange,
                     onReturn = onReturn,
                     placeholder = placeholder,
-                    leading = if (normalTodos.isNotEmpty()) copy.separator else "",
                     trailing = afterMainStop,
                     style = style,
                     width = inputWidth,
@@ -195,7 +196,8 @@ fun InlineTodaySentence(
                 reminderTodos.forEachIndexed { index, item ->
                     InlineTodoToken(
                         item = item,
-                        trailing = if (index < reminderTodos.lastIndex) copy.separator else "",
+                        // The secondary [+一件事] affordance always follows the reminder list.
+                        trailing = copy.separator,
                         language = language,
                         style = style,
                         iconSize = iconSize,
@@ -205,7 +207,6 @@ fun InlineTodaySentence(
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (reminderTodos.isNotEmpty()) InlineWord(copy.separator, palette.lead, style)
                     InlineReminderAddButton(
                         label = copy.reminderAddLabel,
                         desc = copy.reminderAddDesc,
@@ -352,16 +353,14 @@ private fun InlineTodoInput(
     onValueChange: (String) -> Unit,
     onReturn: () -> Unit,
     placeholder: String,
-    leading: String,
     trailing: String,
     style: TextStyle,
     width: Dp,
     focusRequester: FocusRequester,
 ) {
     val palette = LocalDayPalette.current
-    // The punctuation wraps with the input as one FlowRow child: "、[draft]。"。
+    // The trailing stop wraps with the input as one FlowRow child: "[draft]。"。
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (leading.isNotEmpty()) InlineWord(leading, palette.lead, style)
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
@@ -528,7 +527,7 @@ fun InputAccessoryBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(palette.background.copy(alpha = 0.96f))
+            .background(palette.background)
             .padding(horizontal = 24.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

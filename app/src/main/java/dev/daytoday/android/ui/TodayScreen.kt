@@ -131,6 +131,7 @@ fun TodayScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     val todoFocusRequester = remember { FocusRequester() }
     val noteFocusRequester = remember { FocusRequester() }
+    val scrollState = rememberScrollState()
 
     fun commitTodo(commit: InlineCommit) {
         flowState = commit.state
@@ -228,8 +229,15 @@ fun TodayScreen(
                 delay(90)
                 noteFocusRequester.requestFocus()
                 keyboard?.show()
+                delay(320)
+                scrollState.animateScrollTo(scrollState.maxValue)
             }
-            InlineUiMode.IDLE -> Unit
+            InlineUiMode.IDLE -> {
+                if (scrollState.value > 0) {
+                    delay(100)
+                    scrollState.animateScrollTo(0)
+                }
+            }
         }
     }
 
@@ -298,7 +306,7 @@ fun TodayScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
                     .padding(horizontal = 28.dp),
             ) {
                 Spacer(Modifier.height(5.dp))
