@@ -76,7 +76,7 @@ class SentenceBuilderTest {
     }
 
     @Test fun pastTenseUsesGentleTildeForUnfinishedIntentions() {
-        val past = entry.copy(items = entry.items.map { if (it.id == "mom") it.copy(done = false) else it })
+        val past = entry.copy(items = entry.items.map { if (it.id == "mom" || it.id == "run") it.copy(done = false) else it })
         val model = SentenceBuilder.past(past, "en", canInteract = true)
         assertTrue(text(model).startsWith("Woke up sunny. Wanted to call Mom, go for a run, and finish the deck."))
         val mom = model.tokens.first { it.text == "call" }

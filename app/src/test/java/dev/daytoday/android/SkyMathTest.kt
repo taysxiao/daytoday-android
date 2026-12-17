@@ -109,6 +109,6 @@ class SkyMathTest {
         assertEquals(50f, (start.first + end.first) / 2f, 0.001f)
         assertEquals(50f, (start.second + end.second) / 2f, 0.001f)
         assertTrue(end.second > start.second) // 155 degrees points downward
-        assertTrue(end.first < start.first) // and to the left
+        assertTrue(end.first > start.first) // and to the right (90° = right, 180° = down)
     }
 }
