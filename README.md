@@ -82,7 +82,7 @@ adb shell am start -n dev.daytoday.android/.MainActivity --ez seed_demo true
 - 语音识别依赖系统识别服务；没有识别服务时可以直接输入。
 - WorkManager 提醒可能受 Doze/厂商省电影响而晚几分钟，不是闹钟级的精确提醒。
 - 图标是重新画的非官方图标（见 `assets-src/icon-preview.png`），不是原 App 图标；天气/事项小图标使用 MIT 的 Reicon 路径，来自公开站点 `art.js`。
-- App 里关于页的“Source & issues”链接目前指向本仓库（由 `gradle.properties` 的 `projectUrl` 写入 `BuildConfig`）。发布前请确认已改成实际仓库地址。
+- App 里关于页的“Source & issues”链接指向本仓库：<https://github.com/taysxiao/daytoday-android>（由 `gradle.properties` 的 `projectUrl` 写入 `BuildConfig`）。
 
 ## 隐私
 
