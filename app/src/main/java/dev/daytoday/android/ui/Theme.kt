@@ -103,7 +103,7 @@ val LocalDayStrings = compositionLocalOf<UiStrings> { StringsEn }
 val LocalDayLanguage = compositionLocalOf { "en" }
 val LocalDaySettings = compositionLocalOf { AppSettings() }
 
-fun Rgb.color(alpha: Float = 1f): Color = Color(r = r, g = g, b = b, alpha = alpha)
+fun Rgb.color(alpha: Float = 1f): Color = Color(red = this.r, green = this.g, blue = this.b, alpha = alpha)
 
 fun resolveDark(appearance: Appearance, now: LocalTime = LocalTime.now(), systemDark: Boolean = false): Boolean =
     when (appearance) {

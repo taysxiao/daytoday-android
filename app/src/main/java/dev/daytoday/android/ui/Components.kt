@@ -268,7 +268,7 @@ fun makeGrainBrush(): Brush {
         Bitmap.createBitmap(pixels, w, w, Bitmap.Config.ARGB_8888)
     }
     return remember(bitmap) {
-        ShaderBrush(BitmapShader(bitmap, Shader.TileMode.REPEATED, Shader.TileMode.REPEATED))
+        ShaderBrush(BitmapShader(bitmap, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT))
     }
 }
 

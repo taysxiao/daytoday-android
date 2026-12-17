@@ -165,7 +165,7 @@ object DemoData {
                     listOf(
                         LookBack(
                             id = "demo-${date.toEpochDay()}-look",
-                            date = DayLogic.iso(date.plusDays(3 + rng.nextInt(5))),
+                            date = DayLogic.iso(date.plusDays((3 + rng.nextInt(5)).toLong())),
                             text = lookBacks[rng.nextInt(lookBacks.size)],
                         ),
                     )
