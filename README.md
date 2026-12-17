@@ -1,5 +1,11 @@
 # Day to Day · Android（非官方适配版）
 
+[![Android CI](https://github.com/taysxiao/daytoday-android/actions/workflows/android.yml/badge.svg)](https://github.com/taysxiao/daytoday-android/actions/workflows/android.yml)
+[![Latest release](https://img.shields.io/github/v/release/taysxiao/daytoday-android?label=release)](https://github.com/taysxiao/daytoday-android/releases)
+
+**仓库：** <https://github.com/taysxiao/daytoday-android>  
+**直接下载 APK：** [DayToDay-Android-1.0.1-unofficial.apk](https://github.com/taysxiao/daytoday-android/releases/latest/download/DayToDay-Android-1.0.1-unofficial.apk)
+
 把 iOS 上 **Day to Day: To do, and done 1.0.1** 做成了原生 Android 应用：每天用一句话写下醒来的天气、想做的事和别忘了的事；做完就点掉，句子慢慢落成一小片天空。
 
 > **非官方项目**。原 App 为 Muhammad Raufan Yusup 的作品（App Store ID `6843531792`，Bundle `app.daytoday.DayToDay`）。截至 2026-12-18，官网的 Android 还在 waitlist，没有官方安卓包。本仓库是独立、净室式的 Android 适配，与原设计者无隶属关系，也不包含 iOS 二进制、原始图标或专有素材。
@@ -14,7 +20,17 @@
 4. 把 `app-debug.apk` 和 `app-release.apk` 上传为 workflow artifact；
 5. 推送 `v*` 标签时自动创建 GitHub Release 并附上 `DayToDay-Android-1.0.1-unofficial.apk`。
 
-也可以在 Actions 页面点 **Run workflow** 手动触发。当前 CI 状态与 release 链接见本仓库的 Actions 页面和 Releases 页面。
+也可以在 Actions 页面点 **Run workflow** 手动触发。另有 [`emulator-smoke.yml`](.github/workflows/emulator-smoke.yml) 会临时启动 Android 14 模拟器、安装 debug APK、用 `seed_demo` 载入示例数据、截四张真实 Android 截图并检查 `FATAL EXCEPTION`。
+
+截至 2026-12-18，`Android CI`（28 个 JVM 单测 + debug/release APK）、`Emulator smoke & screenshots` 和 `v1.0.1-android.1` 的 Release 发布均已在本仓库线上跑通；下面的截图就是模拟器 job 的产物。
+
+## 真实 Android 截图
+
+截图来自 GitHub Actions 的 Android 14（API 34）Pixel 6 模拟器，不是 iOS 宣传图：
+
+| Today | Before 小天空日历 | 昨天（仍在开放窗口） | 添加事项 |
+| --- | --- | --- | --- |
+| ![Today](docs/screenshots/today.png) | ![Before](docs/screenshots/before.png) | ![Settled day](docs/screenshots/day-detail.png) | ![Composer](docs/screenshots/composer.png) |
 
 ## 功能
 
@@ -33,7 +49,7 @@
 
 ## 下载与安装
 
-构建成功后，在仓库 **Actions → Android CI → 最新一次运行 → Artifacts** 下载 `daytoday-android-apks`，或到 **Releases** 下载正式命名的 APK：
+直接下载：[DayToDay-Android-1.0.1-unofficial.apk](https://github.com/taysxiao/daytoday-android/releases/latest/download/DayToDay-Android-1.0.1-unofficial.apk)；也可以到 **Actions → Android CI → 最新一次运行 → Artifacts** 下载 `daytoday-android-apks`。
 
 ```sh
 adb install -r DayToDay-Android-1.0.1-unofficial.apk
@@ -118,8 +134,9 @@ app/src/main/java/dev/daytoday/android/
   work/                        WorkManager 提醒
   widget/                      RemoteViews 桌面 Widget
 app/src/test/...               纯 JVM 单测（色值、句法、规则、数据）
-docs/                          逆向记录、架构、发布说明
-.github/workflows/android.yml  GitHub 云端测试与构建
+docs/                          逆向记录、架构、发布说明、真实模拟器截图
+.github/workflows/android.yml  GitHub 云端测试、APK 构建与 tag Release
+.github/workflows/emulator-smoke.yml  Android 14 模拟器运行与截图
 ```
 
 架构细节见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
@@ -136,12 +153,14 @@ CI 是主要构建方式。如果之后想在本地跑：
 
 ## 测试
 
-每次 CI 先运行约 30 个 JVM 断言场景：
+每次 CI 先运行 28 个 JVM 单测，再在 Android 14 模拟器里做安装、启动、四屏截图与崩溃日志检查：
 
 - 调色板精确值、OKLab 端点与中点、4×3 网格、日光色调 key、日历渐变 stops/角度；
 - 04:00 换日、英/中/日文本与时间解析、图标猜测、语音多条拆分；
 - 英文 live 句子精确字符串、三项连接与标点、完成态 check/strike 字段、过去时 tilde、中文短语 token、日文结束提示；
 - JSON 往返、Markdown 输出、坏备份拒绝、昨天待决保留、旧日 LET_GO、窗口规则、演示数据完整性。
+
+模拟器 smoke 结果（run `50130051352`）：启动、示例数据、Before、昨天详情、添加面板全部正常，`adb logcat` 未出现 `FATAL EXCEPTION` / `Process: dev.daytoday.android`。
 
 ## 许可
 

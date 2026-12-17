@@ -31,6 +31,8 @@ DayToDayRoot (Compose)
 
 `DayState` is a map of ISO local date → `DayEntry`, plus `AppSettings`.
 
+`BeforeScreen` groups written days by month and renders months in **newest-first** order so recent skies are immediately visible on a phone; within a month the grid still runs in calendar order and ends at today. The compact header leaves the calendar above the fold. This is a deliberate mobile adaptation of the public site's long-form reading order.
+
 ```text
 DayEntry
   date: "2026-12-06"
@@ -119,7 +121,7 @@ JVM-only tests cover:
 - `SentenceBuilderTest`: exact English live sentence, joins/punctuation, check/strike/tilde fields, time tokens, Chinese phrase tokens, Japanese ending prompt, blank page prompt.
 - `DataAndRulesTest`: encode/decode round-trip, JSON/Markdown export, malformed backups rejected, yesterday pending rules, older-day let-go, yesterday edit window, demo data integrity.
 
-There are no instrumentation/device tests in the basic workflow; a separate manual/CI screenshot pass can install the debug APK on an emulator with the documented `seed_demo=true` extra.
+The regular CI workflow runs the 28 JVM tests and builds both APKs. A separate manual workflow, `.github/workflows/emulator-smoke.yml`, boots an API 34 Pixel 6 emulator on GitHub's runner, installs the debug APK, launches with the documented `seed_demo` / `open_before` / `open_day_offset` / `open_composer` extras, captures four screenshots into `docs/screenshots/`, and fails if `adb logcat` shows `FATAL EXCEPTION` or `Process: dev.daytoday.android`. Run `50130051352` completed this smoke pass with four screenshots and no crash log.
 
 ## Deliberate non-goals
 

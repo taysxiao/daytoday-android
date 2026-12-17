@@ -78,9 +78,14 @@ Runtime behavior was preferred over comments; for example, the live site writes 
 - The actual iOS executable, SwiftUI view hierarchy, on-device database format, and iCloud implementation are not available without the IPA and therefore were **not** decompiled. The storage schema here is an Android-native design and is not binary-compatible with the iOS app.
 - Exact iOS animation curves are inferred from the public site port of the app: settle 0.42 s / bounce 0.12, 600–650 ms sky colour fade, 800 ms sky reach, 520 ms newly added words. The Android version keeps the same feel with Compose animation APIs but is not frame-identical.
 - The iOS share sheet for Markdown/JSON was simplified to Android's Storage Access Framework; JSON is this port's documented interchange schema, not a promise of importing an iOS database file.
+- The Android Before calendar lists months newest-first and uses a compact app heading so recent skies sit above the fold; the public site's long scrolling introduction is kept only as reference copy, not as in-app layout.
 - The official brand icon, stickers and screenshots are not redistributed. The Android adaptive icon in `assets-src/icon-preview.png` is an original mark; interface glyphs are from Reicon (MIT) via the public `art.js`.
 - The exact notification wording on iOS is not exposed; Android uses localized equivalents and honours the user's custom evening line.
 
 ## 6. What would be needed for binary-level parity
 
 If an exact binary-level port is later requested, the missing input is either a decrypted `.ipa` of `app.daytoday.DayToDay` 1.0.1 obtained from the user's own App Store account and device, or the right to access the original project. With that input the remaining checks would be Swift type/property names, CloudKit container IDs, StoreKit supporter-pack identifiers (not implemented here since this port is intentionally free/local), and exact asset catalogs. This repository is complete and buildable without them; the clean-room gap is stated plainly rather than hidden.
+
+## 7. Runtime verification of this adaptation
+
+The adaptation was compiled and tested on GitHub-hosted infrastructure, not on the authoring machine: Android CI ran 28 JVM tests and assembled both APKs; the Emulator smoke & screenshots workflow installed the debug APK on an API 34 Pixel 6 emulator, seeded the deterministic demo data, captured Today, Before, yesterday's settled detail, and the add sheet, and found no `FATAL EXCEPTION` or app process crash in logcat. Those four Android screenshots are committed under `docs/screenshots/`.
