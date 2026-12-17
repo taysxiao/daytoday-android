@@ -320,6 +320,12 @@ fun DayToDayRoot(
             ) {
                 composerTarget = ComposerTarget(activeIso, null, ItemKind.INTENTION)
             }
+            if (intent.getBooleanExtra(MainActivity.EXTRA_OPEN_SETTINGS, false)) {
+                showSettings = true
+            }
+            if (intent.getBooleanExtra(MainActivity.EXTRA_LOCK_PREVIEW, false)) {
+                locked = true
+            }
         }
 
         LaunchedEffect(initialIntent) { handleIntent(initialIntent) }

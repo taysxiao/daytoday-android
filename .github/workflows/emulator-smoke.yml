@@ -82,6 +82,16 @@ jobs:
             adb exec-out screencap -p > docs/screenshots/composer.png
 
             adb shell am force-stop dev.daytoday.android
+            adb shell am start -W -n dev.daytoday.android/.MainActivity --ez seed_demo true --ez open_settings true
+            sleep 5
+            adb exec-out screencap -p > docs/screenshots/settings.png
+
+            adb shell am force-stop dev.daytoday.android
+            adb shell am start -W -n dev.daytoday.android/.MainActivity --ez seed_demo true --ez lock_preview true
+            sleep 5
+            adb exec-out screencap -p > docs/screenshots/lock.png
+
+            adb shell am force-stop dev.daytoday.android
             adb logcat -d -t 1500 | grep -E "FATAL EXCEPTION|Process: dev.daytoday.android" && { echo "App crashed during smoke run"; exit 1; } || true
             ls -lh docs/screenshots
 
