@@ -71,13 +71,13 @@ jobs:
             sleep 5
             adb exec-out screencap -p > docs/screenshots/before.png
 
-            adb shell am start -W -n dev.daytoday.android/.MainActivity --ez open_day_offset 3
+            adb shell am force-stop dev.daytoday.android
+            adb shell am start -W -n dev.daytoday.android/.MainActivity --ez seed_demo true --ei open_day_offset 1
             sleep 5
             adb exec-out screencap -p > docs/screenshots/day-detail.png
 
-            adb shell am start -W -n dev.daytoday.android/.MainActivity --ez open_day_offset 0
-            sleep 2
-            adb shell am start -W -n dev.daytoday.android/.MainActivity --ez open_composer true
+            adb shell am force-stop dev.daytoday.android
+            adb shell am start -W -n dev.daytoday.android/.MainActivity --ez seed_demo true --ez open_composer true
             sleep 5
             adb exec-out screencap -p > docs/screenshots/composer.png
 

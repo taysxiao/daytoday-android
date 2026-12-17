@@ -73,7 +73,7 @@ fun BeforeScreen(
             list += m
             m = m.plusMonths(1)
         }
-        list
+        list.sortedByDescending { it }
     }
     val hasPast = state.days.values.any { entry ->
         entry.date < activeIso && (entry.isWritten || entry.lookBacks.isNotEmpty())
@@ -109,35 +109,26 @@ fun BeforeScreen(
         ) {
             item(key = "intro") {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(
-                        text = strings.before.uppercase(),
-                        color = palette.meta,
-                        fontFamily = Jakarta,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        letterSpacing = 1.4.sp,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = strings.beforeHeadline,
+                        text = strings.before,
                         color = palette.ink,
                         fontFamily = Jakarta,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 34.sp,
-                        lineHeight = 38.sp,
-                        letterSpacing = (-0.8).sp,
+                        fontSize = 32.sp,
+                        lineHeight = 37.sp,
+                        letterSpacing = (-0.7).sp,
                     )
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(5.dp))
                     Text(
-                        text = strings.beforeBody,
+                        text = strings.beforeHeadline,
                         color = palette.meta,
                         fontFamily = Jakarta,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 14.sp,
-                        lineHeight = 23.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 15.sp,
+                        lineHeight = 22.sp,
                     )
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(4.dp))
                 }
             }
 

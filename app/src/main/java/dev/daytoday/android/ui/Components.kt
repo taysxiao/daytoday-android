@@ -562,7 +562,7 @@ private fun SentenceTokenView(
                     fontSize = fontSize,
                     lineHeight = lineHeight,
                     letterSpacing = letterSpacing,
-                    modifier = Modifier.padding(top = (fontSize.value * 0.35f).dp),
+                    modifier = Modifier.padding(top = (fontSize.value * 0.10f).dp),
                 )
             }
         }
