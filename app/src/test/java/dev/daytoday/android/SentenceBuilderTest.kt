@@ -102,7 +102,7 @@ class SentenceBuilderTest {
         assertTrue(text(model).startsWith("今天是晴天。还来得及"))
         assertEquals("。", model.tokens.last().punct)
         val sunny = model.tokens.first { it.kind == TokenKind.WEATHER }
-        assertEquals("晴朗", sunny.text)
+        assertEquals("晴天", sunny.text)
         assertTrue(text(model).contains("别忘了"))
     }
 
