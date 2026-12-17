@@ -1,12 +1,15 @@
-# v1.0.1-android.3 — unofficial Android adaptation
+# v1.0.1-android.4 — unofficial Android adaptation
 
 Based on **Day to Day: To do, and done 1.0.1 (build 9)** (iOS 26+). This release incorporates the walkthrough features and findings from inspecting the user-supplied App Store IPA (metadata, extensions, App Intents and 457 localized strings; main binary remained FairPlay-encrypted).
 
 `.3` adds the locally recovered personal extras: **8 alternate launcher icons extracted from `Assets.car`** (selectable in Settings → App icon) and **48 colour item stickers** converted from the public `art.js` map into Android vector drawables. No payment, licence check or account is involved.
 
+`.4` adds **Inline Flow Editing** on the Today page: a three-mode `idle / editing_todo / editing_note` state machine, the draft kept out of the persisted todo list and stats, an auto-sizing transparent inline Todo field, an in-place transparent note field, and a keyboard-anchored `InputAccessoryBar` with dynamic microcopy and a dark Done capsule.
+
 ## Highlights
 
 - **Today sentence**: seven weathers, three item categories — Hoping to / Don’t forget / **Also,** (“另外，”) — inline **+ a thing / + one more**, check-off with a travelling ink strike, and a sky that rises as intentions are done.
+- **Inline Flow Editing**: tap the round `+` to append a live draft at the end of “Still time for/还来得及：”; tap the note to edit it in place. `InlineTodoItem { id, text, completed, group }` and `InlineFlowState { mode, draftTodo, noteText }` keep structure; drafts never enter `todoItems` until Enter/Done commits them. Return with text commits and keeps focus (proven by the emulator screenshot showing “1 of 4 done” plus the new item and empty continuation draft); Return on empty exits; Done commits, clears focus and hides the keyboard. The inline input has no border/background/padding, matches the sentence's Jakarta SemiBold 29sp/37sp typography, and its width is measured from the draft or placeholder. The note editor is borderless/transparent and scrolls above the bar. The accessory bar shows “Add another, or press Return to keep going.” / “Press Return to add.” / “One sentence is enough.” (and Chinese/Japanese equivalents) directly above the IME.
 - **Notes area** is always available below the dotted rule, independent of the evening weather; completion meta is localized (e.g. “写于 凌晨 1:04 · 2 件中做完 1 件”).
 - **App lock**: Settings → “Lock with Face ID” on Android uses face/fingerprint via BiometricPrompt with device-credential fallback. Returning from background shows “你的日子已锁定 / Your days are locked” with an Unlock button.
 - **Custom time boundaries**: Day starts at (default 04:00; set 06:00), Evening starts at (default 17:00; set 19:00), and Auto appearance has separate Light and Ink-dark start times.
@@ -30,8 +33,8 @@ This is an **unofficial, clean-room adaptation**, not affiliated with the origin
 
 ## Verified
 
-- 34 JVM unit tests and both debug/release APK builds passed in GitHub Actions.
-- An API 34 Pixel 6 emulator smoke run launched Today, Before, yesterday detail, the composer, Settings (top and scrolled to the app-icon pack) and the lock screen, and found no app crash in logcat. Seven screenshots are committed in `docs/screenshots/`.
+- 40 JVM unit tests and both debug/release APK builds passed in GitHub Actions (including six inline-flow state/microcopy tests).
+- An API 34 Pixel 6 emulator smoke run launched Today, inline Todo empty/typing/committed states, inline note editing, Before, yesterday detail, the composer, Settings (top and scrolled to the app-icon pack) and the lock screen, and found no app crash in logcat. Eleven screenshots are committed in `docs/screenshots/`.
 
 ## Known gaps (from IPA reconciliation)
 

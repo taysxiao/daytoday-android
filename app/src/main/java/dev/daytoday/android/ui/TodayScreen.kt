@@ -229,8 +229,6 @@ fun TodayScreen(
                 delay(90)
                 noteFocusRequester.requestFocus()
                 keyboard?.show()
-                delay(320)
-                scrollState.animateScrollTo(scrollState.maxValue)
             }
             InlineUiMode.IDLE -> {
                 if (scrollState.value > 0) {
@@ -238,6 +236,15 @@ fun TodayScreen(
                     scrollState.animateScrollTo(0)
                 }
             }
+        }
+    }
+
+    // The keyboard can open after the first frame (and slowly on a cold start).
+    // Re-scroll whenever the scrollable viewport/content size settles so the
+    // note editor always rests above the accessory bar.
+    LaunchedEffect(mode, scrollState.maxValue) {
+        if (mode == InlineUiMode.EDITING_NOTE && scrollState.maxValue > 0) {
+            scrollState.animateScrollTo(scrollState.maxValue)
         }
     }
 

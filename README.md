@@ -20,9 +20,9 @@
 4. 把 `app-debug.apk` 和 `app-release.apk` 上传为 workflow artifact；
 5. 推送 `v*` 标签时自动创建 GitHub Release 并附上 `DayToDay-Android-1.0.1-unofficial.apk`。
 
-也可以在 Actions 页面点 **Run workflow** 手动触发。另有 [`emulator-smoke.yml`](.github/workflows/emulator-smoke.yml) 会临时启动 Android 14 模拟器、安装 debug APK、用 `seed_demo` 载入示例数据、截七张真实 Android 截图（Today、Before、昨天详情、添加面板、设置顶部、设置里滚动到图标区、锁定页）并检查 `FATAL EXCEPTION`。
+也可以在 Actions 页面点 **Run workflow** 手动触发。另有 [`emulator-smoke.yml`](.github/workflows/emulator-smoke.yml) 会临时启动 Android 14 模拟器、安装 debug APK、用 `seed_demo` 载入示例数据、截十一张真实 Android 截图（Today、内联 Todo 空草稿/输入中/回车提交后、内联随笔、Before、昨天详情、添加面板、设置顶部、设置里滚动到图标区、锁定页）并检查 `FATAL EXCEPTION`。
 
-截至 2026-12-18，`Android CI`（34 个 JVM 单测 + debug/release APK）、`Emulator smoke & screenshots` 和 `v1.0.1-android.3` 的 Release 发布均已在本仓库线上跑通；下面的截图就是模拟器 job 的产物。
+截至 2026-12-18，`Android CI`（40 个 JVM 单测 + debug/release APK）、`Emulator smoke & screenshots` 和 `v1.0.1-android.4` 的 Release 发布均已在本仓库线上跑通；下面的截图就是模拟器 job 的产物。
 
 ## 真实 Android 截图
 
@@ -36,17 +36,24 @@
 | --- | --- | --- | --- |
 | ![Settled day](docs/screenshots/day-detail.png) | ![Composer](docs/screenshots/composer.png) | ![Settings](docs/screenshots/settings.png) | ![Settings icons](docs/screenshots/settings_icons.png) |
 
+### Inline Flow Editing 真实模拟器截图
+
+| 内联 Todo：空草稿占位 | 输入中（宽度随文字撑开） | 回车提交后连续添加 | 随笔就地透明输入 |
+| --- | --- | --- | --- |
+| ![Inline todo empty](docs/screenshots/inline_todo_empty.png) | ![Inline todo typing](docs/screenshots/inline_todo_typing.png) | ![Inline todo committed](docs/screenshots/inline_todo_committed.png) | ![Inline note](docs/screenshots/inline_note.png) |
+
 ## 功能
 
 | 模块 | Android 版做了什么 |
 | --- | --- |
 | **Today** | 七种天气、自动拼成的一句话、完成时划过的墨线、每完成一件事天空就升高一点、随时间的暖色天空与细颗粒、底部大号 `+`。句子支持 **想做的事 / 别忘了 / 另外，** 三类（输入“另外，…”会识别成第三类）；内联 **＋一件事 / 再加一件**；分割线下始终是独立随笔区；中文完成统计为“写于 … · N 件中做完 M 件 / 都做完了…”。 |
+| **Inline Flow Editing** | Today 页支持 `idle / editing_todo / editing_note` 三态：点底部圆形 `+` 直接在“还来得及：”列表末尾长出一个透明无边框的 `BasicTextField`，宽度按草稿/占位测量值实时伸缩；输入草稿只存在 UI 状态，不进 `todoItems`、不计入完成统计。换行/Enter 提交非空草稿并保持焦点连续添加，空草稿换行退出；`完成` 深色胶囊会提交草稿、失焦并收起键盘。点分割线下方的随笔文本原地变成透明多行输入框，同样自动滚到键盘上方；键盘上方浮着 `InputAccessoryBar`，按状态显示“再写一件，或换行继续。”/“按换行添加。”/“一句就够了。”。 |
 | **4 点换日** | 逻辑上的一天从 04:00 开始。昨天未完成的“想做”会留到今天早上，可选 **带到今天 / 做了 / 放下**；再早的日子自动放开，不制造待办堆积。 |
 | **自定义时间节点** | 一天开始于（默认 04:00，可改 06:00 等）决定今天何时换日；晚上开始于（默认 17:00，可改 19:00）决定何时出现“最后是什么天气？”；自动外观可分别设置浅色开始和墨黑开始时间。 |
 | **安全锁定** | 设置里可开 **用面容 ID 锁定**（Android 上对应面容/指纹/设备锁屏密码）；开启后应用切到后台或重新进入时先显示“你写下的日子已锁定”，点“解锁”验证后才会显示内容。 |
 | **Before 日历** | 只排到今天；已写日子变成 OKLab 155° 渐变的小天空，按晨间和晚间天气混合；点开是过去时的句子与落定时间。顶部有 **今天 ↓**、**分享/导出** 和设置入口。 |
 | **回望** | 过去不能重写；可以给任意过去的一天补一条带日期的“回望”。昨天在当天内仍可点掉未完成项或长按改错字。 |
-| **添加 / 语音** | 点 `+` 打开输入面板：想做/别忘了/另外、自动图标、可选时间；长按 `+` 调起系统语音识别，一句话里说几件事会拆成多条。 |
+| **添加 / 语音** | 点 `+` 进入内联 Todo 编辑；长按 `+` 调起系统语音识别，一句话里说几件事会拆成多条；点次级 `+ 一件事` 或长按句子事项仍打开完整输入面板（三分类、自动图标、可选时间）。 |
 | **彩色贴纸 & 图标包** | 47 个彩色事项贴纸直接画在句子里（原先 67 个单色 Reicon 仍作兜底）；设置 → **App 图标** 可从 IPA `Assets.car` 解出的 8 套桌面图标（Original / Sorbet / Storm / Film / Earth / Snow / Rain / Ink）中选一套，直接替换启动器图标，无需付费或账号。 |
 | **提醒** | 可选早间/晚间轻声提醒（每天最多两次），晚间的话可以自己写；带时间的事项可设置提前 5 / 10 / 15 / 30 / 60 分钟提醒（例：“早饭 13:40”会识别 13:40）。用 WorkManager 持久化，不请求精确闹钟。 |
 | **桌件 / 快捷方式** | 桌面 Widget 显示今天的一句话，能直接点事项完成，也能**不打开 App 直接循环切换“今天/最后”的天气**；长按应用图标有 “Add to today”。 |
@@ -63,7 +70,7 @@ adb install -r DayToDay-Android-1.0.1-unofficial.apk
 ```
 
 - 包名：`dev.daytoday.android`
-- 版本：`1.0.1-android.3`（对应上游 iOS `1.0.1`）
+- 版本：`1.0.1-android.4`（对应上游 iOS `1.0.1`）
 - 最低 Android：8.0（API 26），targetSdk 35
 - CI 的 release APK 用标准 Android debug key 签名，只用于直接安装；如需上架请换自己的私有 keystore。
 
@@ -165,12 +172,13 @@ CI 是主要构建方式。如果之后想在本地跑：
 
 ## 测试
 
-每次 CI 先运行 34 个 JVM 单测，再在 Android 14 模拟器里做安装、启动、七屏截图与崩溃日志检查：
+每次 CI 先运行 40 个 JVM 单测，再在 Android 14 模拟器里做安装、启动、十一屏截图与崩溃日志检查：
 
 - 调色板精确值、OKLab 端点与中点、4×3 网格、日光色调 key、日历渐变 stops/角度；
 - 04:00 换日与自定义 06:00 开始、晚上分界、自动昼夜边界、英/中/日文本与时间解析（含“早饭 13:40”）、“凌晨 1:04 / 下午 3:00”格式、图标猜测、语音多条拆分；
 - 英文 live 句子精确字符串、三项连接与标点、完成态 check/strike 字段、过去时 tilde、中文短语 token、日文结束提示；
 - JSON 往返、Markdown 输出、坏备份拒绝、昨天待决保留、旧日 LET_GO、窗口规则、演示数据完整性。
+- Inline Flow 状态机：`idle/editing_todo/editing_note` 转换、草稿不进 `todoItems`/统计、回车/完成提交、空草稿退出、三态微文案、单行清洗与长度上限。
 
 模拟器 smoke 结果（run `50130051352`）：启动、示例数据、Before、昨天详情、添加面板全部正常，`adb logcat` 未出现 `FATAL EXCEPTION` / `Process: dev.daytoday.android`。
 
