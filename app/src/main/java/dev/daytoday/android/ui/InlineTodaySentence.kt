@@ -64,6 +64,9 @@ import dev.daytoday.android.model.TodoGroup
  * The main Today sentence rendered as one wrapping [FlowRow]. Todo items are
  * structured [InlineTodoItem] values; the draft editor is a transparent,
  * auto-sized BasicTextField placed directly in the flow after the normal list.
+ *
+ * Punctuation is always attached to the token it follows (inside the same
+ * FlowRow child) so commas/stops can never be orphaned at the start of a line.
  */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -106,6 +109,9 @@ fun InlineTodaySentence(
     val hasReminder = reminderTodos.isNotEmpty() || mode == InlineUiMode.EDITING_TODO
     val hasAlso = alsoItems.isNotEmpty()
     val hasEnding = ending != null || showEndingPrompt
+    val afterMainStop = if (hasReminder || hasAlso || hasEnding) copy.clauseStop else copy.finalStop
+    val afterReminderStop = if (hasAlso || hasEnding) copy.clauseStop else copy.finalStop
+    val afterAlsoStop = if (hasEnding) copy.clauseStop else copy.finalStop
 
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -121,7 +127,9 @@ fun InlineTodaySentence(
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val maxInputWidth = (maxWidth - (fontSize.value * 1.4f).dp).coerceAtLeast((fontSize.value * 1.5f).dp)
+        // Leave room for the leading separator and trailing stop on the same row.
+        val punctuationReserve = (fontSize.value * 2.6f).dp
+        val maxInputWidth = (maxWidth - punctuationReserve).coerceAtLeast((fontSize.value * 1.5f).dp)
         val inputWidth = measuredInputWidth.coerceIn((fontSize.value * 1.5f).dp, maxInputWidth)
 
         FlowRow(
@@ -131,24 +139,25 @@ fun InlineTodaySentence(
         ) {
             // Prefix: "今天是雾天。" / "Today feels sunny."
             InlineWord(copy.prefixLead, palette.lead, style)
-            WeatherPill(
-                text = if (morning != null) WeatherWords.word(morning, language) else WeatherWords.prompt(language, false),
+            InlineWeatherToken(
                 weather = morning,
+                language = language,
                 interactive = true,
-                prompt = morning == null,
+                ending = false,
                 fontSize = fontSize,
                 lineHeight = lineHeight,
                 iconSize = iconSize,
+                stop = copy.clauseStop,
+                style = style,
                 onClick = { onOpenWeather(false) },
             )
-            InlineWord(copy.clauseStop, palette.lead, style)
 
             // Primary list: "还来得及：A、B..." then either [+] or the live draft input.
             InlineWord(copy.todoLead, palette.lead, style)
             normalTodos.forEachIndexed { index, item ->
-                if (index > 0) InlineWord(copy.separator, palette.lead, style)
                 InlineTodoToken(
                     item = item,
+                    trailing = if (index < normalTodos.lastIndex) copy.separator else "",
                     language = language,
                     style = style,
                     iconSize = iconSize,
@@ -158,38 +167,35 @@ fun InlineTodaySentence(
                 )
             }
             when (mode) {
-                InlineUiMode.EDITING_TODO -> {
-                    if (normalTodos.isNotEmpty()) InlineWord(copy.separator, palette.lead, style)
-                    InlineTodoInput(
-                        value = draftTodo,
-                        onValueChange = onDraftChange,
-                        onReturn = onReturn,
-                        placeholder = placeholder,
-                        style = style,
-                        width = inputWidth,
-                        focusRequester = todoFocusRequester,
-                    )
-                }
-                else -> InlinePlusButton(
-                    desc = copy.addTodoDesc,
-                    size = (fontSize.value * 0.86f).dp,
-                    iconSize = (fontSize.value * 0.52f).dp,
-                    onClick = onPlusClick,
+                InlineUiMode.EDITING_TODO -> InlineTodoInput(
+                    value = draftTodo,
+                    onValueChange = onDraftChange,
+                    onReturn = onReturn,
+                    placeholder = placeholder,
+                    leading = if (normalTodos.isNotEmpty()) copy.separator else "",
+                    trailing = afterMainStop,
+                    style = style,
+                    width = inputWidth,
+                    focusRequester = todoFocusRequester,
                 )
+                else -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    InlinePlusButton(
+                        desc = copy.addTodoDesc,
+                        size = (fontSize.value * 0.86f).dp,
+                        iconSize = (fontSize.value * 0.52f).dp,
+                        onClick = onPlusClick,
+                    )
+                    InlineWord(afterMainStop, palette.lead, style)
+                }
             }
-            InlineWord(
-                if (hasReminder || hasAlso || hasEnding) copy.clauseStop else copy.finalStop,
-                palette.lead,
-                style,
-            )
 
             // Secondary slot: reminder group plus its small [+一件事] affordance.
             if (hasReminder) {
                 InlineWord(copy.reminderLead, palette.lead, style)
                 reminderTodos.forEachIndexed { index, item ->
-                    if (index > 0) InlineWord(copy.separator, palette.lead, style)
                     InlineTodoToken(
                         item = item,
+                        trailing = if (index < reminderTodos.lastIndex) copy.separator else "",
                         language = language,
                         style = style,
                         iconSize = iconSize,
@@ -198,24 +204,26 @@ fun InlineTodaySentence(
                         onLongClick = { onEditTodo(item) },
                     )
                 }
-                if (reminderTodos.isNotEmpty()) InlineWord(copy.separator, palette.lead, style)
-                InlineReminderAddButton(
-                    label = copy.reminderAddLabel,
-                    desc = copy.reminderAddDesc,
-                    style = style,
-                    fontSize = fontSize,
-                    onClick = onReminderAddClick,
-                )
-                InlineWord(if (hasAlso || hasEnding) copy.clauseStop else copy.finalStop, palette.lead, style)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (reminderTodos.isNotEmpty()) InlineWord(copy.separator, palette.lead, style)
+                    InlineReminderAddButton(
+                        label = copy.reminderAddLabel,
+                        desc = copy.reminderAddDesc,
+                        style = style,
+                        fontSize = fontSize,
+                        onClick = onReminderAddClick,
+                    )
+                    InlineWord(afterReminderStop, palette.lead, style)
+                }
             }
 
             // Existing "Also," notes remain visible.
             if (hasAlso) {
                 InlineWord(copy.alsoLead, palette.lead, style)
                 alsoItems.forEachIndexed { index, item ->
-                    if (index > 0) InlineWord(copy.separator, palette.lead, style)
                     InlineTodoToken(
                         item = item,
+                        trailing = if (index < alsoItems.lastIndex) copy.separator else afterAlsoStop,
                         language = language,
                         style = style,
                         iconSize = iconSize,
@@ -224,23 +232,23 @@ fun InlineTodaySentence(
                         onLongClick = { onEditTodo(item) },
                     )
                 }
-                InlineWord(if (hasEnding) copy.clauseStop else copy.finalStop, palette.lead, style)
             }
 
             // Suffix: "最后是晴天。" / "Ended sunny."
             if (hasEnding) {
                 InlineWord(copy.endingLead, palette.lead, style)
-                WeatherPill(
-                    text = if (ending != null) WeatherWords.word(ending, language) else WeatherWords.prompt(language, true),
+                InlineWeatherToken(
                     weather = ending,
+                    language = language,
                     interactive = true,
-                    prompt = ending == null,
+                    ending = true,
                     fontSize = fontSize,
                     lineHeight = lineHeight,
                     iconSize = iconSize,
+                    stop = copy.finalStop,
+                    style = style,
                     onClick = { onOpenWeather(true) },
                 )
-                InlineWord(copy.finalStop, palette.lead, style)
             }
         }
     }
@@ -251,10 +259,48 @@ private fun InlineWord(text: String, color: Color, style: TextStyle) {
     if (text.isNotEmpty()) Text(text = text, color = color, style = style)
 }
 
+@Composable
+private fun InlineWeatherToken(
+    weather: dev.daytoday.android.model.Weather?,
+    language: String,
+    interactive: Boolean,
+    ending: Boolean,
+    fontSize: TextUnit,
+    lineHeight: TextUnit,
+    iconSize: Dp,
+    stop: String,
+    style: TextStyle,
+    onClick: () -> Unit,
+) {
+    val palette = LocalDayPalette.current
+    Row(verticalAlignment = Alignment.Top) {
+        WeatherPill(
+            text = if (weather != null) WeatherWords.word(weather, language) else WeatherWords.prompt(language, ending),
+            weather = weather,
+            interactive = interactive,
+            prompt = weather == null,
+            fontSize = fontSize,
+            lineHeight = lineHeight,
+            iconSize = iconSize,
+            onClick = onClick,
+        )
+        // A prompt already carries its own question mark; a chosen weather gets a stop.
+        if (weather != null && stop.isNotEmpty()) {
+            Text(
+                text = stop,
+                color = palette.lead,
+                style = style,
+                modifier = Modifier.padding(top = (fontSize.value * 0.10f).dp),
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun InlineTodoToken(
     item: InlineTodoItem,
+    trailing: String,
     language: String,
     style: TextStyle,
     iconSize: Dp,
@@ -291,7 +337,7 @@ private fun InlineTodoToken(
             Spacer(Modifier.width((style.fontSize.value * 0.14f).dp))
         }
         Text(
-            text = item.text + timeSuffix,
+            text = item.text + timeSuffix + trailing,
             style = style.copy(
                 color = if (item.completed) palette.lead else palette.ink,
                 textDecoration = if (item.completed) TextDecoration.LineThrough else null,
@@ -306,45 +352,52 @@ private fun InlineTodoInput(
     onValueChange: (String) -> Unit,
     onReturn: () -> Unit,
     placeholder: String,
+    leading: String,
+    trailing: String,
     style: TextStyle,
     width: Dp,
     focusRequester: FocusRequester,
 ) {
     val palette = LocalDayPalette.current
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = Modifier
-            .width(width)
-            .focusRequester(focusRequester)
-            .onPreviewKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown && (event.key == Key.Enter || event.key == Key.NumPadEnter)) {
-                    onReturn()
-                    true
-                } else {
-                    false
+    // The punctuation wraps with the input as one FlowRow child: "、[draft]。"。
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (leading.isNotEmpty()) InlineWord(leading, palette.lead, style)
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier
+                .width(width)
+                .focusRequester(focusRequester)
+                .onPreviewKeyEvent { event ->
+                    if (event.type == KeyEventType.KeyDown && (event.key == Key.Enter || event.key == Key.NumPadEnter)) {
+                        onReturn()
+                        true
+                    } else {
+                        false
+                    }
                 }
-            }
-            .semantics { contentDescription = placeholder },
-        textStyle = style.copy(color = palette.ink),
-        singleLine = true,
-        cursorBrush = SolidColor(palette.ink),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { onReturn() }),
-        decorationBox = { innerTextField ->
-            Box(contentAlignment = Alignment.CenterStart) {
-                if (value.isEmpty()) {
-                    Text(
-                        text = placeholder,
-                        style = style.copy(color = palette.ghost),
-                        maxLines = 1,
-                        softWrap = false,
-                    )
+                .semantics { contentDescription = placeholder },
+            textStyle = style.copy(color = palette.ink),
+            singleLine = true,
+            cursorBrush = SolidColor(palette.ink),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onReturn() }),
+            decorationBox = { innerTextField ->
+                Box(contentAlignment = Alignment.CenterStart) {
+                    if (value.isEmpty()) {
+                        Text(
+                            text = placeholder,
+                            style = style.copy(color = palette.ghost),
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                    innerTextField()
                 }
-                innerTextField()
-            }
-        },
-    )
+            },
+        )
+        if (trailing.isNotEmpty()) InlineWord(trailing, palette.lead, style)
+    }
 }
 
 @Composable
