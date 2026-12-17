@@ -1,0 +1,95 @@
+name: Emulator smoke & screenshots
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  emulator:
+    name: Run on an Android emulator and capture screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Prepare Android SDK (preinstalled on the runner)
+        shell: bash
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$SDK_ROOT" -path '*/cmdline-tools/*/bin/sdkmanager' -print -quit)"
+          fi
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Enable KVM for the hardware-accelerated emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run emulator and capture screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: "-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none"
+          script: |
+            set -e
+            mkdir -p docs/screenshots
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell pm grant dev.daytoday.android android.permission.POST_NOTIFICATIONS || true
+            adb logcat -c
+
+            adb shell am start -W -n dev.daytoday.android/.MainActivity --ez seed_demo true
+            sleep 10
+            adb exec-out screencap -p > docs/screenshots/today.png
+
+            adb shell am start -W -n dev.daytoday.android/.MainActivity --ez open_before true
+            sleep 5
+            adb exec-out screencap -p > docs/screenshots/before.png
+
+            adb shell am start -W -n dev.daytoday.android/.MainActivity --ez open_day_offset 3
+            sleep 5
+            adb exec-out screencap -p > docs/screenshots/day-detail.png
+
+            adb shell am start -W -n dev.daytoday.android/.MainActivity --ez open_day_offset 0
+            sleep 2
+            adb shell am start -W -n dev.daytoday.android/.MainActivity --ez open_composer true
+            sleep 5
+            adb exec-out screencap -p > docs/screenshots/composer.png
+
+            adb shell am force-stop dev.daytoday.android
+            adb logcat -d -t 1500 | grep -E "FATAL EXCEPTION|Process: dev.daytoday.android" && { echo "App crashed during smoke run"; exit 1; } || true
+            ls -lh docs/screenshots
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daytoday-screenshots
+          path: docs/screenshots/*.png
+          if-no-files-found: warn
+          retention-days: 30
