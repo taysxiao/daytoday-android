@@ -1,4 +1,4 @@
-﻿plugins {
+plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -13,8 +13,8 @@ android {
         applicationId = "dev.daytoday.android"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10002
-        versionName = "1.0.1-android.2"
+versionCode = 10003
+versionName = "1.0.1-android.3"
 
         buildConfigField("String", "UPSTREAM_VERSION", "\"1.0.1\"")
         val projectUrl = (project.findProperty("projectUrl") as String?) ?: "https://github.com"

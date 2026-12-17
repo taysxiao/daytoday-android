@@ -13,6 +13,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -64,6 +65,8 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -131,6 +134,31 @@ fun GlyphIcon(
                 )
             }
         }
+    }
+}
+
+/**
+ * Item picture: use the bundled multicolour sticker when the glyph has one,
+ * and fall back to the monochrome Reicon glyph otherwise.
+ */
+@Composable
+fun StickerGlyph(
+    glyph: String,
+    modifier: Modifier = Modifier,
+    tint: Color = LocalDayPalette.current.ink,
+) {
+    val context = LocalContext.current
+    val id = remember(glyph) {
+        context.resources.getIdentifier("sticker_$glyph", "drawable", context.packageName)
+    }
+    if (id != 0) {
+        Image(
+            painter = painterResource(id),
+            contentDescription = null,
+            modifier = modifier,
+        )
+    } else {
+        GlyphIcon(glyph = glyph, modifier = modifier, tint = tint)
     }
 }
 
@@ -637,7 +665,7 @@ private fun SentenceTokenView(
             )
             Spacer(Modifier.width((fontSize.value * 0.14f).dp))
         } else if (token.iconGlyph != null) {
-            GlyphIcon(
+            StickerGlyph(
                 glyph = token.iconGlyph,
                 modifier = Modifier.size(iconSize),
                 tint = palette.ink,

@@ -85,6 +85,9 @@ jobs:
             adb shell am start -W -n dev.daytoday.android/.MainActivity --ez seed_demo true --ez open_settings true
             sleep 5
             adb exec-out screencap -p > docs/screenshots/settings.png
+            adb shell input swipe 540 2050 540 450 700
+            sleep 3
+            adb exec-out screencap -p > docs/screenshots/settings_icons.png
 
             adb shell am force-stop dev.daytoday.android
             adb shell am start -W -n dev.daytoday.android/.MainActivity --ez seed_demo true --ez lock_preview true

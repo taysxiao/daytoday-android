@@ -8,7 +8,7 @@
 
 把 iOS 上 **Day to Day: To do, and done 1.0.1** 做成了原生 Android 应用：每天用一句话写下醒来的天气、想做的事和别忘了的事；做完就点掉，句子慢慢落成一小片天空。
 
-> **非官方项目**。原 App 为 Muhammad Raufan Yusup 的作品（App Store ID `6843531792`，Bundle `app.daytoday.DayToDay`）。截至 2026-12-18，官网的 Android 还在 waitlist，没有官方安卓包。本仓库是独立、净室式的 Android 适配，与原设计者无隶属关系，也不包含 iOS 二进制、原始图标或专有素材。
+> **非官方、个人自用项目**。原 App 为 Muhammad Raufan Yusup 的作品（App Store ID `6843531792`，Bundle `app.daytoday.DayToDay`）。截至 2026-12-18，官网的 Android 还在 waitlist，没有官方安卓包。本仓库是独立的 Android 适配，与原设计者无隶属关系；本仓库不分发 IPA 或 iOS 二进制。v1.0.1-android.3 起，仓库包含从用户提供的 IPA `Assets.car` 中解出的 8 套备选桌面图标，以及由公开站点 `art.js` 重建的 48 个彩色矢量贴纸，仅供这份自用适配版使用。
 
 ## 为什么可以直接在 GitHub 里构建
 
@@ -20,9 +20,9 @@
 4. 把 `app-debug.apk` 和 `app-release.apk` 上传为 workflow artifact；
 5. 推送 `v*` 标签时自动创建 GitHub Release 并附上 `DayToDay-Android-1.0.1-unofficial.apk`。
 
-也可以在 Actions 页面点 **Run workflow** 手动触发。另有 [`emulator-smoke.yml`](.github/workflows/emulator-smoke.yml) 会临时启动 Android 14 模拟器、安装 debug APK、用 `seed_demo` 载入示例数据、截六张真实 Android 截图（Today、Before、昨天详情、添加面板、设置、锁定页）并检查 `FATAL EXCEPTION`。
+也可以在 Actions 页面点 **Run workflow** 手动触发。另有 [`emulator-smoke.yml`](.github/workflows/emulator-smoke.yml) 会临时启动 Android 14 模拟器、安装 debug APK、用 `seed_demo` 载入示例数据、截七张真实 Android 截图（Today、Before、昨天详情、添加面板、设置顶部、设置里滚动到图标区、锁定页）并检查 `FATAL EXCEPTION`。
 
-截至 2026-12-18，`Android CI`（34 个 JVM 单测 + debug/release APK）、`Emulator smoke & screenshots` 和 `v1.0.1-android.2` 的 Release 发布均已在本仓库线上跑通；下面的截图就是模拟器 job 的产物。
+截至 2026-12-18，`Android CI`（34 个 JVM 单测 + debug/release APK）、`Emulator smoke & screenshots` 和 `v1.0.1-android.3` 的 Release 发布均已在本仓库线上跑通；下面的截图就是模拟器 job 的产物。
 
 ## 真实 Android 截图
 
@@ -32,9 +32,9 @@
 | --- | --- | --- |
 | ![Today](docs/screenshots/today.png) | ![Before](docs/screenshots/before.png) | ![Lock](docs/screenshots/lock.png) |
 
-| 昨天（仍在开放窗口） | 添加事项 | 设置（时间节点 / 锁定 / 支持者包入口） |
-| --- | --- | --- |
-| ![Settled day](docs/screenshots/day-detail.png) | ![Composer](docs/screenshots/composer.png) | ![Settings](docs/screenshots/settings.png) |
+| 昨天（仍在开放窗口） | 添加事项（三分类 + 彩色贴纸） | 设置顶部（支持者包说明） | 设置里的 App 图标包 |
+| --- | --- | --- | --- |
+| ![Settled day](docs/screenshots/day-detail.png) | ![Composer](docs/screenshots/composer.png) | ![Settings](docs/screenshots/settings.png) | ![Settings icons](docs/screenshots/settings_icons.png) |
 
 ## 功能
 
@@ -46,7 +46,8 @@
 | **安全锁定** | 设置里可开 **用面容 ID 锁定**（Android 上对应面容/指纹/设备锁屏密码）；开启后应用切到后台或重新进入时先显示“你写下的日子已锁定”，点“解锁”验证后才会显示内容。 |
 | **Before 日历** | 只排到今天；已写日子变成 OKLab 155° 渐变的小天空，按晨间和晚间天气混合；点开是过去时的句子与落定时间。顶部有 **今天 ↓**、**分享/导出** 和设置入口。 |
 | **回望** | 过去不能重写；可以给任意过去的一天补一条带日期的“回望”。昨天在当天内仍可点掉未完成项或长按改错字。 |
-| **添加 / 语音** | 点 `+` 打开输入面板：想做/别忘了、自动图标、可选时间；长按 `+` 调起系统语音识别，一句话里说几件事会拆成多条。 |
+| **添加 / 语音** | 点 `+` 打开输入面板：想做/别忘了/另外、自动图标、可选时间；长按 `+` 调起系统语音识别，一句话里说几件事会拆成多条。 |
+| **彩色贴纸 & 图标包** | 47 个彩色事项贴纸直接画在句子里（原先 67 个单色 Reicon 仍作兜底）；设置 → **App 图标** 可从 IPA `Assets.car` 解出的 8 套桌面图标（Original / Sorbet / Storm / Film / Earth / Snow / Rain / Ink）中选一套，直接替换启动器图标，无需付费或账号。 |
 | **提醒** | 可选早间/晚间轻声提醒（每天最多两次），晚间的话可以自己写；带时间的事项可设置提前 5 / 10 / 15 / 30 / 60 分钟提醒（例：“早饭 13:40”会识别 13:40）。用 WorkManager 持久化，不请求精确闹钟。 |
 | **桌件 / 快捷方式** | 桌面 Widget 显示今天的一句话，能直接点事项完成，也能**不打开 App 直接循环切换“今天/最后”的天气**；长按应用图标有 “Add to today”。 |
 | **外观与无障碍** | 自动（日/夜）、浅色、墨黑；可关轻触反馈；跟随系统字体大小；给主要图标与事项提供读屏标签。 |
@@ -62,7 +63,7 @@ adb install -r DayToDay-Android-1.0.1-unofficial.apk
 ```
 
 - 包名：`dev.daytoday.android`
-- 版本：`1.0.1-android.2`（对应上游 iOS `1.0.1`）
+- 版本：`1.0.1-android.3`（对应上游 iOS `1.0.1`）
 - 最低 Android：8.0（API 26），targetSdk 35
 - CI 的 release APK 用标准 Android debug key 签名，只用于直接安装；如需上架请换自己的私有 keystore。
 
@@ -101,13 +102,13 @@ adb shell am start -n dev.daytoday.android/.MainActivity --ez seed_demo true
 
 - 这是 Android 原生实现，不是把 iOS 二进制包一层模拟器；界面按截图和公开设计 token 重排，动效用 Compose 近似，不保证逐帧一致。
 - Face ID 锁定在 Android 上对应 **BiometricPrompt（面容/指纹）+ 设备锁屏密码兜底**；需要手机本身设置安全锁屏。
-- 真实 IPA 里还有这些尚未逐项还原：**iCloud/CloudKit 同步**、真实 StoreKit 支持者包内容（天空海报、额外天空配色、贴纸组、7 套备选图标）、锁屏/控制中心小组件、通知内容扩展 `DayToDayMorning`、完整贴纸搜索库、原版“按住 + 本地连续听写”、原版 JSON/Markdown 导出 schema。详见 [逆向记录](docs/REVERSE_ENGINEERING.md) 的 IPA 核对表。
+- 真实 IPA 里还有这些尚未逐项还原：**iCloud/CloudKit 同步**、天空海报/额外天空配色、付费贴纸组的其余代码绘制图标（本地化里出现 `stickerSet.home/move/play/work`，但 `Assets.car` 里没有这些贴纸的独立位图；当前可用的彩色贴纸是公开站点的 48 个）、锁屏/控制中心小组件、通知内容扩展 `DayToDayMorning`、原版“按住 + 本地连续听写”、原版 JSON/Markdown 导出 schema。主 Mach-O 仍是 FairPlay 加密，详见 [逆向记录](docs/REVERSE_ENGINEERING.md) 的 IPA 核对表与砸壳尝试。
 - **iCloud 同步 → Android Auto Backup**；没有账户系统。JSON 是此适配版自己的格式。
 - **锁屏 Widget** 在 Android 上并非跨厂商通用能力；这里提供桌面 Widget + 启动器快捷方式。
-- 设置顶部按原版展示 **Supporter Pack（US$9.99 一次性买断）** 说明卡片；这个非官方适配版不处理付款，也不包含天空海报、额外配色、贴纸组和 App 图标，点开卡片会明确说明。
+- 设置顶部按原版展示 **Supporter Pack（US$9.99 一次性买断）** 说明卡片；这个自用适配版不处理付款，海报/额外配色等付费内容没有接入；备选 App 图标已从 IPA 解出并在本机免费启用，点开卡片会说明实际内置的内容。
 - 语音识别依赖系统识别服务；没有识别服务时可以直接输入。
 - WorkManager 提醒可能受 Doze/厂商省电影响而晚几分钟，不是闹钟级的精确提醒。
-- 图标是重新画的非官方图标（见 `assets-src/icon-preview.png`），不是原 App 图标；天气/事项小图标使用 MIT 的 Reicon 路径，来自公开站点 `art.js`。
+- 应用图标中 8 套备选图标来自你提供的 IPA 的 `Assets.car`（`ZZZZPackedAsset` 位图切片），默认启动页仍保留重新画的 `ic_launcher` 作为旧入口兜底；事项贴纸由公开站点 `art.js` 的 `STICKERS` 转成 Android VectorDrawable，其余天气/UI 图标使用 MIT 的 Reicon 路径。
 - App 里关于页的“Source & issues”链接指向本仓库：<https://github.com/taysxiao/daytoday-android>（由 `gradle.properties` 的 `projectUrl` 写入 `BuildConfig`）。
 
 ## 隐私
@@ -164,7 +165,7 @@ CI 是主要构建方式。如果之后想在本地跑：
 
 ## 测试
 
-每次 CI 先运行 34 个 JVM 单测，再在 Android 14 模拟器里做安装、启动、六屏截图与崩溃日志检查：
+每次 CI 先运行 34 个 JVM 单测，再在 Android 14 模拟器里做安装、启动、七屏截图与崩溃日志检查：
 
 - 调色板精确值、OKLab 端点与中点、4×3 网格、日光色调 key、日历渐变 stops/角度；
 - 04:00 换日与自定义 06:00 开始、晚上分界、自动昼夜边界、英/中/日文本与时间解析（含“早饭 13:40”）、“凌晨 1:04 / 下午 3:00”格式、图标猜测、语音多条拆分；

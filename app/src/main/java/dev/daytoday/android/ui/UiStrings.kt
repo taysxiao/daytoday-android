@@ -112,6 +112,10 @@ interface UiStrings {
     val supporterPackTitle: String
     val supporterPackSummary: String
     val supporterPackSheetBody: String
+    val appIconTitle: String
+    val appIconDetail: String
+    val iconOriginal: String
+    val iconChanged: String
     val dataTitle: String
     val exportJson: String
     val exportMarkdown: String
@@ -267,7 +271,11 @@ object StringsEn : UiStrings {
     override val unlocking = "Checking…"
     override val supporterPackTitle = "Supporter Pack"
     override val supporterPackSummary = "Sky posters, palettes, sticker sets and app icons · US$9.99 one-time (original app)"
-    override val supporterPackSheetBody = "The original iOS app offers a one-time US$9.99 Supporter Pack that unlocks sky posters to share or print, extra palettes, sticker sets and app icons. This unofficial Android adaptation does not process payments and does not include those extra packs."
+    override val supporterPackSheetBody = "The original iOS app offers a one-time US$9.99 Supporter Pack with sky posters, extra palettes, sticker sets and app icons. For this personal Android build, the eight alternate app icons were extracted from the IPA’s Assets.car and 48 colour stickers were rebuilt as vector drawables from the public art map. No payment or account is involved."
+    override val appIconTitle = "App icon"
+    override val appIconDetail = "Eight launcher icons recovered from the IPA. Tap one to switch this phone’s home-screen icon."
+    override val iconOriginal = "Original"
+    override val iconChanged = "App icon changed. Check your home screen."
 
     override val imported: (Int) -> String = { "Imported $it ${if (it == 1) "day" else "days"}." }
     override val importFailed = "That file isn’t a Day to Day Android backup."
@@ -406,7 +414,11 @@ object StringsZh : UiStrings {
     override val unlocking = "正在验证…"
     override val supporterPackTitle = "支持者包"
     override val supporterPackSummary = "天空海报、配色、贴纸组和 App 图标 · 原版 US$9.99 一次性买断"
-    override val supporterPackSheetBody = "原版 iOS 应用提供一次性 US$9.99 的支持者包，解锁可分享或打印的天空海报、额外配色、贴纸组和 App 图标。这个非官方 Android 适配版不处理付款，也不包含这些扩展包。"
+    override val supporterPackSheetBody = "原版 iOS 应用提供一次性 US$9.99 的支持者包，包含天空海报、额外配色、贴纸组和 App 图标。这个自用 Android 版已从 IPA 的 Assets.car 解出 8 套备选图标，并把公开素材里的 48 个彩色贴纸重建为本地矢量资源，不需要付款或账号。"
+    override val appIconTitle = "App 图标"
+    override val appIconDetail = "从 IPA 解出的 8 套桌面图标，点一下即可换本机图标。"
+    override val iconOriginal = "原版"
+    override val iconChanged = "图标已切换，回桌面看看。"
 
     override val imported: (Int) -> String = { "已导入 $it 天。" }
     override val importFailed = "这个文件不是 Day to Day Android 的备份。"
@@ -545,7 +557,11 @@ object StringsJa : UiStrings {
     override val unlocking = "確認中…"
     override val supporterPackTitle = "サポーターパック"
     override val supporterPackSummary = "空のポスター、配色、ステッカー、アプリアイコン · 元アプリは US$9.99 の買い切り"
-    override val supporterPackSheetBody = "元の iOS アプリには、US$9.99 の買い切りサポーターパックがあり、共有・印刷できる空のポスター、追加の配色、ステッカーセット、アプリアイコンが解放されます。この非公式 Android 版は支払いを扱わず、これらの追加パックも含みません。"
+    override val supporterPackSheetBody = "元の iOS アプリには US$9.99 の買い切りサポーターパック（空のポスター、追加の配色、ステッカーセット、アプリアイコン）があります。この個人用 Android 版では IPA の Assets.car から 8 種類のアプリアイコンを取り出し、公開素材のカラーステッカー 48 個をローカルのベクター画像にしました。支払いもアカウントも不要です。"
+    override val appIconTitle = "アプリアイコン"
+    override val appIconDetail = "IPA から取り出した 8 種類のアイコンです。タップするとホーム画面のアイコンが変わります。"
+    override val iconOriginal = "オリジナル"
+    override val iconChanged = "アイコンを変更しました。ホーム画面をご確認ください。"
 
     override val imported: (Int) -> String = { "$it 日分を読み込みました。" }
     override val importFailed = "このファイルは Day to Day Android のバックアップではありません。"

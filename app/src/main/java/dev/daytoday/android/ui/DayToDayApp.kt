@@ -172,6 +172,7 @@ fun DayToDayRoot(
         var supporterPackOpen by rememberSaveable { mutableStateOf(false) }
         var locked by remember { mutableStateOf(state.settings.appLock) }
         var authInProgress by remember { mutableStateOf(false) }
+        var selectedAppIcon by remember { mutableStateOf(savedLauncherIcon(context)) }
 
         LaunchedEffect(state.settings.appLock) {
             if (!state.settings.appLock) locked = false
@@ -559,6 +560,15 @@ fun DayToDayRoot(
                     onOpenSupporterPack = {
                         showSettings = false
                         supporterPackOpen = true
+                    },
+                    selectedAppIcon = selectedAppIcon,
+                    onSelectAppIcon = { key ->
+                        runCatching { applyLauncherIcon(context, key) }
+                            .onSuccess {
+                                selectedAppIcon = key
+                                snackbarMessage = strings.iconChanged
+                            }
+                            .onFailure { snackbarMessage = strings.exportFailed }
                     },
                     onDismiss = { showSettings = false },
                 )

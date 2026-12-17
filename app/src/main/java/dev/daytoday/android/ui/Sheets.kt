@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,6 +62,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -82,10 +84,12 @@ import kotlinx.coroutines.delay
 import java.time.LocalTime
 
 val itemGlyphChoices = listOf(
-    "sparkle", "phone", "shoe", "document", "gift", "tooth", "leaf", "book",
-    "pin", "money", "fork", "laundry", "home", "pen", "paw", "plane", "cart",
-    "cup", "pill", "dumbbell", "mail", "scissors", "music", "code", "heart",
-    "clock", "car", "bag", "person", "moon", "sun", "cup",
+    "sparkle", "phone", "mail", "document", "book", "gift", "heart", "home",
+    "shoe", "dumbbell", "bag", "tooth", "person", "pen", "code", "cup",
+    "fork", "moon", "music", "send", "money", "leaf", "pin", "clock",
+    "car", "plane", "pill", "cart", "ball", "paw", "scissors", "laundry",
+    "broom", "water", "bin", "parcel", "laptop", "bike", "bus", "camera",
+    "tv", "game", "key", "stethoscope", "school", "cake", "calendar",
 ).distinct()
 
 @Composable
@@ -494,17 +498,22 @@ fun ComposerSheet(
                         modifier = Modifier
                             .size(43.dp)
                             .clip(RoundedCornerShape(13.dp))
-                            .background(if (selected) palette.ink else palette.pill)
+                            .background(palette.pill)
+                            .border(
+                                width = if (selected) 1.6.dp else 0.dp,
+                                color = if (selected) palette.ink else Color.Transparent,
+                                shape = RoundedCornerShape(13.dp),
+                            )
                             .clickable {
                                 glyph = choice
                                 glyphTouched = true
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        GlyphIcon(
+                        StickerGlyph(
                             glyph = choice,
-                            modifier = Modifier.size(22.dp),
-                            tint = if (selected) palette.background else palette.ink,
+                            modifier = Modifier.size(29.dp),
+                            tint = palette.ink,
                         )
                     }
                 }
@@ -768,7 +777,7 @@ fun CarryOverSheet(
                         .padding(14.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        GlyphIcon(item.glyph, modifier = Modifier.size(22.dp), tint = palette.ink)
+                        StickerGlyph(item.glyph, modifier = Modifier.size(25.dp), tint = palette.ink)
                         Spacer(Modifier.width(9.dp))
                         Text(
                             text = item.text + (item.time?.let { " · " + DayLogic.displayTime(it, language) } ?: ""),
@@ -966,6 +975,8 @@ fun SettingsSheet(
     onLoadSample: () -> Unit,
     onClearDays: () -> Unit,
     onOpenSupporterPack: () -> Unit,
+    selectedAppIcon: String,
+    onSelectAppIcon: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val palette = LocalDayPalette.current
@@ -1125,6 +1136,60 @@ fun SettingsSheet(
                 checked = settings.haptics,
                 onCheckedChange = { onSettings(settings.copy(haptics = it)) },
             )
+
+            SectionLabel(strings.appIconTitle)
+            Text(
+                text = strings.appIconDetail,
+                color = palette.meta,
+                fontFamily = Jakarta,
+                fontSize = 13.sp,
+                lineHeight = 19.sp,
+                modifier = Modifier.padding(start = 2.dp, bottom = 8.dp),
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                for (option in launcherIconOptions) {
+                    val selected = selectedAppIcon == option.key
+                    val label = if (option.key == "original") {
+                        strings.iconOriginal
+                    } else {
+                        option.key.replaceFirstChar { ch -> ch.uppercase() }
+                    }
+                    Column(
+                        modifier = Modifier
+                            .width(70.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable { onSelectAppIcon(option.key) }
+                            .padding(vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Image(
+                            painter = painterResource(option.res),
+                            contentDescription = label,
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(RoundedCornerShape(15.dp))
+                                .border(
+                                    width = if (selected) 2.dp else 0.dp,
+                                    color = if (selected) palette.ink else Color.Transparent,
+                                    shape = RoundedCornerShape(15.dp),
+                                ),
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = label,
+                            color = if (selected) palette.ink else palette.meta,
+                            fontFamily = Jakarta,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
 
             SectionLabel(strings.timeBoundaries)
             SettingTimeRow(
