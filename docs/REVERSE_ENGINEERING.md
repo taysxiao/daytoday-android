@@ -89,7 +89,7 @@ The encrypted App Store IPA is now available, but its main Mach-O remains FairPl
 
 ## 7. Runtime verification of this adaptation
 
-The adaptation was compiled and tested on GitHub-hosted infrastructure, not on the authoring machine: Android CI ran the JVM tests (34 with the Also and widget changes) and assembled both APKs; the Emulator smoke & screenshots workflow installed the debug APK on an API 34 Pixel 6 emulator, seeded the deterministic demo data, captured Today, Before, yesterday's settled detail, the add sheet, Settings and the lock screen, and found no `FATAL EXCEPTION` or app process crash in logcat. Those six Android screenshots are committed under `docs/screenshots/`.
+The adaptation was compiled and tested on GitHub-hosted infrastructure, not on the authoring machine: Android CI ran the 34 JVM tests and assembled both APKs; the Emulator smoke & screenshots workflow installed the debug APK on an API 34 Pixel 6 emulator, seeded the deterministic demo data, captured Today, Before, yesterday's settled detail, the add sheet, Settings (top and scrolled to App icon), and the lock screen, and found no `FATAL EXCEPTION` or app process crash in logcat. Those seven Android screenshots are committed under `docs/screenshots/`. Run `50162222269` is the `.3` smoke pass.
 
 ## 8. IPA reconciliation (real 1.0.1 build 9)
 

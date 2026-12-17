@@ -121,7 +121,7 @@ JVM-only tests cover:
 - `SentenceBuilderTest`: exact English live sentence, joins/punctuation, check/strike/tilde fields, time tokens, Chinese phrase tokens, Japanese ending prompt, blank page prompt.
 - `DataAndRulesTest`: encode/decode round-trip, JSON/Markdown export, malformed backups rejected, yesterday pending rules, older-day let-go, yesterday edit window, demo data integrity.
 
-The regular CI workflow runs the 34 JVM tests and builds both APKs. A separate manual workflow, `.github/workflows/emulator-smoke.yml`, boots an API 34 Pixel 6 emulator on GitHub's runner, installs the debug APK, launches with the documented `seed_demo` / `open_before` / `open_day_offset` / `open_composer` / `open_settings` / `lock_preview` extras, captures six screenshots into `docs/screenshots/`, and fails if `adb logcat` shows `FATAL EXCEPTION` or `Process: dev.daytoday.android`. Run `50153059806` completed this smoke pass with six screenshots and no crash log.
+The regular CI workflow runs the 34 JVM tests and builds both APKs. A separate manual workflow, `.github/workflows/emulator-smoke.yml`, boots an API 34 Pixel 6 emulator on GitHub's runner, installs the debug APK, launches with the documented `seed_demo` / `open_before` / `open_day_offset` / `open_composer` / `open_settings` / `lock_preview` extras, captures seven screenshots into `docs/screenshots/` (Settings is captured both at the top and after scrolling to the app-icon pack), and fails if `adb logcat` shows `FATAL EXCEPTION` or `Process: dev.daytoday.android`. Run `50162222269` completed this smoke pass with seven screenshots and no crash log.
 
 ## Deliberate non-goals
 
