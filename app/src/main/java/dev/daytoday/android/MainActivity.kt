@@ -47,6 +47,9 @@ class MainActivity : FragmentActivity() {
         const val EXTRA_OPEN_SETTINGS = "open_settings"
         const val EXTRA_LOCK_PREVIEW = "lock_preview"
         const val EXTRA_OPEN_DAY_OFFSET = "open_day_offset"
+        const val EXTRA_EDIT_TODO = "edit_todo"
+        const val EXTRA_EDIT_NOTE = "edit_note"
+        const val EXTRA_INLINE_DRAFT = "inline_draft"
         const val ACTION_ADD_TO_TODAY = "dev.daytoday.android.action.ADD_TO_TODAY"
     }
 }

@@ -173,6 +173,8 @@ fun DayToDayRoot(
         var locked by remember { mutableStateOf(state.settings.appLock) }
         var authInProgress by remember { mutableStateOf(false) }
         var selectedAppIcon by remember { mutableStateOf(savedLauncherIcon(context)) }
+        var inlineStartMode by remember { mutableStateOf<String?>(null) }
+        var inlineStartDraft by remember { mutableStateOf("") }
 
         LaunchedEffect(state.settings.appLock) {
             if (!state.settings.appLock) locked = false
@@ -327,6 +329,18 @@ fun DayToDayRoot(
             if (intent.getBooleanExtra(MainActivity.EXTRA_LOCK_PREVIEW, false)) {
                 locked = true
             }
+            if (intent.getBooleanExtra(MainActivity.EXTRA_EDIT_TODO, false)) {
+                screen = "today"
+                selectedDateIso = null
+                inlineStartDraft = intent.getStringExtra(MainActivity.EXTRA_INLINE_DRAFT) ?: ""
+                inlineStartMode = "todo"
+            }
+            if (intent.getBooleanExtra(MainActivity.EXTRA_EDIT_NOTE, false)) {
+                screen = "today"
+                selectedDateIso = null
+                inlineStartDraft = intent.getStringExtra(MainActivity.EXTRA_INLINE_DRAFT) ?: ""
+                inlineStartMode = "note"
+            }
         }
 
         LaunchedEffect(initialIntent) { handleIntent(initialIntent) }
@@ -453,8 +467,20 @@ fun DayToDayRoot(
                                     composerTarget = ComposerTarget(activeIso, null, kind)
                                 },
                                 onLongPressAdd = { startVoice() },
-                                onOpenReflection = { reflectionOpen = true },
                                 onOpenCarry = { carrySheetOpen = true },
+                                onAddInlineTodo = { text ->
+                                    val item = DayItem(
+                                        id = DayLogic.newId(),
+                                        text = text.trim(),
+                                        glyph = DayLogic.guessGlyph(text),
+                                        kind = ItemKind.INTENTION,
+                                    )
+                                    if (item.text.isNotBlank()) viewModel.addItem(activeIso, item)
+                                },
+                                onSaveInlineNote = { text -> viewModel.setReflection(activeIso, text) },
+                                startEditMode = inlineStartMode,
+                                startEditDraft = inlineStartDraft,
+                                onStartEditConsumed = { inlineStartMode = null },
                             )
                         }
                     }

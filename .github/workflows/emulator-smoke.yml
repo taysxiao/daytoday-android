@@ -67,6 +67,22 @@ jobs:
             sleep 10
             adb exec-out screencap -p > docs/screenshots/today.png
 
+            adb shell am force-stop dev.daytoday.android
+            adb shell am start -W -n dev.daytoday.android/.MainActivity --ez seed_demo true --ez edit_todo true
+            sleep 7
+            adb exec-out screencap -p > docs/screenshots/inline_todo_empty.png
+
+            adb shell am force-stop dev.daytoday.android
+            adb shell am start -W -n dev.daytoday.android/.MainActivity --ez seed_demo true --ez edit_todo true --es inline_draft "buy flowers"
+            sleep 7
+            adb exec-out screencap -p > docs/screenshots/inline_todo_typing.png
+
+            adb shell am force-stop dev.daytoday.android
+            adb shell am start -W -n dev.daytoday.android/.MainActivity --ez seed_demo true --ez edit_note true --es inline_draft "Milk tea and a quiet walk."
+            sleep 7
+            adb exec-out screencap -p > docs/screenshots/inline_note.png
+
+            adb shell am force-stop dev.daytoday.android
             adb shell am start -W -n dev.daytoday.android/.MainActivity --ez open_before true
             sleep 5
             adb exec-out screencap -p > docs/screenshots/before.png
