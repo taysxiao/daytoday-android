@@ -255,6 +255,11 @@ object SentenceBuilder {
             out.itemList(entry.remembers, past, canInteract)
         }
 
+        if (entry.alsoItems.isNotEmpty()) {
+            out.lead("Also,")
+            out.itemList(entry.alsoItems, past, canInteract)
+        }
+
         // Ending.
         if (entry.ending != null) {
             out.lead("Ended")
@@ -406,6 +411,11 @@ object SentenceBuilder {
                 },
             )
             out.itemList(entry.remembers, past, canInteract)
+        }
+
+        if (entry.alsoItems.isNotEmpty()) {
+            out.lead(if (lang == "zh") "另外，" else "なお、")
+            out.itemList(entry.alsoItems, past, canInteract)
         }
 
         if (entry.ending != null) {

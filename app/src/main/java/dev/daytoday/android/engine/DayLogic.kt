@@ -160,6 +160,10 @@ object DayLogic {
         "别忘了", "別忘了", "别忘记", "別忘記", "记得要", "记得", "記得",
         "忘れないで", "わすれないで", "覚えておいて", "覚えて",
     )
+    private val alsoPrefixes = listOf(
+        "also, ", "also ", "besides, ", "besides ", "also，", "also,", "also",
+        "另外，", "另外,", "另外 ", "另外", "还有，", "还有,", "还有 ", "なお、", "なお ",
+    )
 
     private val timeRegexEn = Regex("""(?i)\s*(?:at|@)\s*(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?\b""")
     private val timeRegexTrailing = Regex("""(?i)(?:^|\s)(\d{1,2})(?::(\d{2}))\s*(a\.?m\.?|p\.?m\.?)?\s*$""")
@@ -252,6 +256,19 @@ object DayLogic {
                 raw = raw.substring(prefix.length).trim()
                 kind = ItemKind.REMEMBER
                 break
+            }
+        }
+        if (kind == ItemKind.INTENTION) {
+            val lowerForAlso = raw.lowercase(Locale.ROOT)
+            for (prefix in alsoPrefixes) {
+                if (lowerForAlso.startsWith(prefix.lowercase(Locale.ROOT))) {
+                    val rest = raw.substring(prefix.length).trim()
+                    if (rest.isNotBlank()) {
+                        raw = rest
+                        kind = ItemKind.ALSO
+                    }
+                    break
+                }
             }
         }
         if (raw.isBlank()) raw = rawInput.trim()

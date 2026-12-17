@@ -367,7 +367,7 @@ fun ComposerSheet(
             }
             Spacer(Modifier.height(6.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 SelectPill(
                     label = strings.kindIntention,
                     selected = kind == ItemKind.INTENTION,
@@ -376,6 +376,7 @@ fun ComposerSheet(
                         kindTouched = true
                     },
                     modifier = Modifier.weight(1f),
+                    fontSize = 11,
                 )
                 SelectPill(
                     label = strings.kindRemember,
@@ -385,6 +386,17 @@ fun ComposerSheet(
                         kindTouched = true
                     },
                     modifier = Modifier.weight(1f),
+                    fontSize = 11,
+                )
+                SelectPill(
+                    label = strings.kindAlso,
+                    selected = kind == ItemKind.ALSO,
+                    onClick = {
+                        kind = ItemKind.ALSO
+                        kindTouched = true
+                    },
+                    modifier = Modifier.weight(1f),
+                    fontSize = 11,
                 )
             }
             Spacer(Modifier.height(14.dp))

@@ -46,7 +46,7 @@ DayEntry
 ```
 
 - `glyph` is the Reicon name chosen by `DayLogic.guessGlyph` (or the user).
-- `kind` is `INTENTION` (“Hoping to”) or `REMEMBER` (“Don’t forget”).
+- `kind` is `INTENTION` (“Hoping to”), `REMEMBER` (“Don’t forget”) or `ALSO` (“Also,” / “另外，”), the third clause recovered from the IPA's localized strings.
 - `resolution` records what happened to an intention left open when yesterday closed: `CARRIED`, `LET_GO`, or `TICKED`. Only yesterday can still be in the unresolved state.
 - `StoreEnvelope` adds `schema`, `app`, `upstreamVersion`, `exportedAt`, and optional `settings`; it is used for both the preferences document and exports. Decoding validates schema, dates, duplicate days, item counts/lengths and HH:mm strings before accepting a backup.
 
@@ -86,7 +86,7 @@ The full 4×3 mesh recipe is still implemented in `SkyMath.meshColors` and unit-
 
 - English: one token per word so a strike can travel across an item's words with per-word duration/delay; punctuation lives on the token as `punct`; item words carry `ownerId`, `canInteract`, glyph/check/tilde and `strike*` fields.
 - Chinese / Japanese: phrase-sized tokens with `spaced = false`, so CJK wraps by phrase and keeps full-width punctuation attached.
-- Live tense: Today feels → weather; Hoping to → joined intentions; Don’t forget → joined memories; Ended → selected/prompt weather.
+- Live tense: Today feels → weather; Hoping to → joined intentions; Don’t forget → joined memories; Also, → joined notes; Ended → selected/prompt weather.
 - Past tense: Woke up / Wanted to / Remembered / Ended; unfinished non-memory intentions become tilde tokens.
 
 `SentenceFlow` lays out tokens with `FlowRow`, renders inline Reicon glyphs (or the custom green check sticker), animates a draw-with-content pen line, and dispatches taps (toggle) and long-press (edit) through token metadata. Weather tokens open the picker with `weatherEnding` telling the root which field to update.
@@ -109,7 +109,7 @@ The full 4×3 mesh recipe is still implemented in `SkyMath.meshColors` and unit-
 
 ## Widget and shortcut
 
-- `DayWidgetProvider` renders a RemoteViews layout with the date, live sentence, and up to four tappable items. Toggling a row broadcasts to the provider, uses `DayRepository.toggleItem` to write SharedPreferences, then refreshes all widget ids. The root tap opens `MainActivity`.
+- `DayWidgetProvider` renders a RemoteViews layout with the date, live sentence, two weather chips and up to four tappable items. Toggling an item or cycling the morning/ending weather broadcasts to the provider, uses `DayRepository` to write SharedPreferences, then refreshes all widget ids. The root tap opens `MainActivity`. The weather chips mirror the IPA's `SetMorningIntent(weather)` and `SetEveningIntent(weather)` App Intents.
 - A static launcher shortcut (`res/xml/shortcuts.xml`) targets `dev.daytoday.android.action.ADD_TO_TODAY`, which opens the composer directly. This is the Android stand-in for iOS Control Center / Action button “Add to today”.
 
 ## Tests
@@ -121,7 +121,7 @@ JVM-only tests cover:
 - `SentenceBuilderTest`: exact English live sentence, joins/punctuation, check/strike/tilde fields, time tokens, Chinese phrase tokens, Japanese ending prompt, blank page prompt.
 - `DataAndRulesTest`: encode/decode round-trip, JSON/Markdown export, malformed backups rejected, yesterday pending rules, older-day let-go, yesterday edit window, demo data integrity.
 
-The regular CI workflow runs the 28 JVM tests and builds both APKs. A separate manual workflow, `.github/workflows/emulator-smoke.yml`, boots an API 34 Pixel 6 emulator on GitHub's runner, installs the debug APK, launches with the documented `seed_demo` / `open_before` / `open_day_offset` / `open_composer` extras, captures four screenshots into `docs/screenshots/`, and fails if `adb logcat` shows `FATAL EXCEPTION` or `Process: dev.daytoday.android`. Run `50130051352` completed this smoke pass with four screenshots and no crash log.
+The regular CI workflow runs the 34 JVM tests and builds both APKs. A separate manual workflow, `.github/workflows/emulator-smoke.yml`, boots an API 34 Pixel 6 emulator on GitHub's runner, installs the debug APK, launches with the documented `seed_demo` / `open_before` / `open_day_offset` / `open_composer` / `open_settings` / `lock_preview` extras, captures six screenshots into `docs/screenshots/`, and fails if `adb logcat` shows `FATAL EXCEPTION` or `Process: dev.daytoday.android`. Run `50153059806` completed this smoke pass with six screenshots and no crash log.
 
 ## Deliberate non-goals
 

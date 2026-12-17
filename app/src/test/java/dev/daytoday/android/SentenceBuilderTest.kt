@@ -129,6 +129,16 @@ class SentenceBuilderTest {
         assertFalse(text(blank).contains("？。"))
     }
 
+    @Test fun alsoItemsFormTheThirdClauseInBothLanguages() {
+        val withAlso = entry.copy(
+            items = entry.items + DayItem("also", "drink water", "cup", ItemKind.ALSO),
+        )
+        val en = SentenceBuilder.live(withAlso, "en", showEndingPrompt = false)
+        assertTrue(text(en).contains("Also, drink water."))
+        val zh = SentenceBuilder.live(withAlso, "zh", showEndingPrompt = false)
+        assertTrue(text(zh).contains("另外，drink water。"))
+    }
+
     @Test fun emptyLivePageAsksHowYouWokeUp() {
         val blank = DayEntry(date = "2026-12-06")
         val model = SentenceBuilder.live(blank, "en", showEndingPrompt = false)

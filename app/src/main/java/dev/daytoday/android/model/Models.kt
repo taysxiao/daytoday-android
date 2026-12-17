@@ -29,6 +29,7 @@ enum class Weather {
 enum class ItemKind {
     @SerialName("intention") INTENTION,
     @SerialName("remember") REMEMBER,
+    @SerialName("also") ALSO,
 }
 
 /** What happened to an item left open when its day settled. */
@@ -75,6 +76,7 @@ data class DayEntry(
 ) {
     val intentions: List<DayItem> get() = items.filter { it.kind == ItemKind.INTENTION }
     val remembers: List<DayItem> get() = items.filter { it.kind == ItemKind.REMEMBER }
+    val alsoItems: List<DayItem> get() = items.filter { it.kind == ItemKind.ALSO }
 
     val isWritten: Boolean
         get() = morning != null || items.isNotEmpty() || reflection.isNotBlank() || ending != null

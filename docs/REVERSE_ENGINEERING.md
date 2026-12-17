@@ -20,7 +20,7 @@ No official Android package was found. The official page says, in its own words,
 
 ## 2. Evidence and method
 
-This is a **clean-room, black-box adaptation**. No decrypted IPA, Apple ID, signing certificate, private API, or proprietary iOS binary was used. A modern App Store IPA is FairPlay-encrypted and obtaining it requires an Apple ID with the app entitlement; the repository deliberately does not ship or fetch one.
+This began as a **clean-room, black-box adaptation** from public evidence. After the first build, the user supplied an App Store `DayToDay-1.0.1.ipa` (`1.0.1`, build `9`, 68,012,647 bytes, SHA-256 `fb97e405…f3aaaf7`). It was unpacked for unencrypted metadata, plists, extensions, App Intents manifests and 457 `zh-Hans` localization entries. The main Mach-O is still FairPlay-encrypted (`cryptid = 1`), so no binary decompilation or decryption is claimed, and the IPA itself is not redistributed in this repository.
 
 Evidence used, in the order it was trusted:
 
@@ -34,6 +34,7 @@ Evidence used, in the order it was trusted:
    - `js/lang/en.js` — the copy for the sentence engine and demo days.
 3. **English, Chinese and Japanese** page copy, including the official site's i18n resources, used to keep the three UI languages coherent.
 4. **Feature description in App Store metadata** for behavior not visible in the marketing screenshots: 4 AM rollover, yesterday's open items, look-backs, widgets, speech, reminders, export, and appearance.
+5. **User-supplied IPA** (not redistributed), inspected read-only: `Info.plist`, `PlugIns/DayToDayWidgets.appex/Info.plist`, `PlugIns/DayToDayMorning.appex/Info.plist`, `Metadata.appintents/extract.actionsdata`, `en/ja/zh-Hans.lproj/Localizable.strings`, `Localizable.stringsdict`, `PrivacyInfo.xcprivacy`, `iTunesMetadata.plist`, and Mach-O encryption/load commands.
 
 Runtime behavior was preferred over comments; for example, the live site writes some English verbs as “Woke up / I want to” while the live 1.0.1 App Store screenshots show “Today feels … / Hoping to …”. The Android live page follows the screenshot convention; settled history follows the site's documented past-tense grammar.
 
@@ -45,16 +46,16 @@ Runtime behavior was preferred over comments; for example, the live site writes 
 | Seven weathers | `sunny`, `clear`, `cloudy`, `hazy`, `snowy`, `rainy`, `stormy`; each has an icon, a short meaning, and an OKLab gradient palette. | `Weather`, `WeatherWords`, `SkyMath`; exact 24-bit palette values are unit-tested. |
 | Live sky | A 4 × 3 drifting mesh at the bottom of the page, transparent toward the top, with fine grain and a 4 AM→evening tone cycle. Each completed intention raises the sky. | Compose `SkyBackground` draws a layered OKLab-derived gradient, drifting glows, static grain and a destination-in fade. Reach = 0.42 + 0.10 per done intention (+0.04 after an evening weather). It is a Canvas re-creation, not a GLSL byte-for-byte copy. |
 | Calendar swatches | 155° gradients; morning-only vs. morning→evening blend through OKLab; first/last colours from the published recipe. | `SkyMath.swatch` and `Modifier.skySwatch`; angle and positions follow CSS. |
-| Time travel / today | One logical day changes at **04:00**, not midnight. Calendar stops at today; skipped days stay blank. | `DayLogic.activeDate`; `DayStateRules.normalize`; calendar never generates future cells. |
+| Time travel / today | One logical day changes at a configurable boundary (original default **04:00**, video uses 06:00); evening summary starts at a separate configurable boundary. Calendar stops at today; skipped days stay blank. | `DayLogic.activeDate(now, dayStartTime)`, `isEvening`, `DayStateRules.normalize`; settings for day/evening/auto-light/auto-dark boundaries. |
 | Past tense | Settled days read “Woke up … / Wanted to … / Remembered … / Ended …”. Unfinished intentions are gently muted with a tilde, not failure marks. | `SentenceBuilder.past`; `DayToken.tilde`; no red badges or streaks anywhere. |
 | Yesterday window | Until the current logical day ends, yesterday can be edited: fix a typo, tick something off after all, carry it into today, or let it go. | Yesterday's unresolved intentions appear in a three-choice sheet; older unresolved items quietly become `LET_GO`. |
 | No backlog | Only today can be written. No tomorrow list, no rollover of unrequested backlog. | Day mutations are allowed on any date internally for yesterday edits, but only Today exposes the add button; past detail exposes only yesterday edits and look-backs. |
 | Look-back | Past days are read-only except a dated marginal note. | `LookBack` entries with their own date, kept separate from the original sentence. |
 | Export | Everything as Markdown or JSON whenever wanted. | `DataCodec.exportMarkdown`, `exportJson`, and an Android-JSON import path. |
 | Local first | No account, no analytics, nothing collected; data belongs to the person. | SharedPreferences JSON + Android Auto Backup; no network permission is declared at all. Speech is handed to the system recognizer activity. |
-| Widget | Today's sentence on the Home Screen and Lock Screen; things can be finished in the widget. | Classic Android home-screen `AppWidgetProvider` with a tap target per item. Lock-screen widgets are not a standard cross-launcher Android surface in 2026, so the home-screen widget + app shortcut are the supported equivalents. |
-| Add / speak | Tap + to type; hold + to speak; several spoken things become separate items; reminders for things with a time. | Tap opens `ComposerSheet`; long press launches system `RecognizerIntent`; WorkManager schedules a 15-minute-before reminder for a timed item. |
-| Mood colour | Weather sets a warm-to-cool palette; dark mode is “ink-dark by night”. | `DayLightPalette` / `DayDarkPalette`, plus Auto by local clock (19:00–05:59 dark). |
+| Widget | Today's sentence on Home/Lock Screen; things can be finished and morning/evening weather chosen in the widget. | Classic Android home-screen `AppWidgetProvider` with tappable item rows, plus two weather chips that cycle Today/Ended weather without opening the app. Lock-screen widgets remain an OEM-specific gap. |
+| Add / speak | Tap + to type; hold + to speak; several spoken things become separate items; reminders for things with a time. | Tap opens `ComposerSheet` (three categories: Hoping to / Don’t forget / Also,); long press launches system `RecognizerIntent`; WorkManager schedules reminders with configurable 5/10/15/30/60-minute lead. |
+| Mood colour | Weather sets a warm-to-cool palette; dark mode is “ink-dark by night”; Auto can follow user-configured light/dark boundaries. | `DayLightPalette` / `DayDarkPalette`, plus Auto light/dark times (defaults 06:00 / 19:00). |
 
 ## 4. Colour and timing facts worth preserving
 
@@ -84,8 +85,30 @@ Runtime behavior was preferred over comments; for example, the live site writes 
 
 ## 6. What would be needed for binary-level parity
 
-If an exact binary-level port is later requested, the missing input is either a decrypted `.ipa` of `app.daytoday.DayToDay` 1.0.1 obtained from the user's own App Store account and device, or the right to access the original project. With that input the remaining checks would be Swift type/property names, CloudKit container IDs, StoreKit supporter-pack identifiers (not implemented here since this port is intentionally free/local), and exact asset catalogs. This repository is complete and buildable without them; the clean-room gap is stated plainly rather than hidden.
+The encrypted App Store IPA is now available, but its main Mach-O remains FairPlay-encrypted. For an exact binary-level port the missing input is a **decrypted / dumped** build of `app.daytoday.DayToDay` 1.0.1 (for example from a jailbroken/TrollStore-capable device running the app), or the original project. With that input the remaining checks would be Swift type/property names, CloudKit container IDs, StoreKit supporter-pack product identifiers, the complete icon/sticker drawing catalog, and exact animation curves. This repository is complete and buildable without them; gaps are stated plainly.
 
 ## 7. Runtime verification of this adaptation
 
-The adaptation was compiled and tested on GitHub-hosted infrastructure, not on the authoring machine: Android CI ran 28 JVM tests and assembled both APKs; the Emulator smoke & screenshots workflow installed the debug APK on an API 34 Pixel 6 emulator, seeded the deterministic demo data, captured Today, Before, yesterday's settled detail, and the add sheet, and found no `FATAL EXCEPTION` or app process crash in logcat. Those four Android screenshots are committed under `docs/screenshots/`.
+The adaptation was compiled and tested on GitHub-hosted infrastructure, not on the authoring machine: Android CI ran the JVM tests (34 with the Also and widget changes) and assembled both APKs; the Emulator smoke & screenshots workflow installed the debug APK on an API 34 Pixel 6 emulator, seeded the deterministic demo data, captured Today, Before, yesterday's settled detail, the add sheet, Settings and the lock screen, and found no `FATAL EXCEPTION` or app process crash in logcat. Those six Android screenshots are committed under `docs/screenshots/`.
+
+## 8. IPA reconciliation (real 1.0.1 build 9)
+
+The user-supplied archive is the genuine App Store package: `Payload/DayToDay.app/Info.plist` reports `app.daytoday.DayToDay`, `1.0.1`, build `9`, minimum iOS 26.0, built with SDK 27.1, portrait-only iPhone. The main binary is `4,182,160` bytes with `LC_ENCRYPTION_INFO_64.cryptid = 1`; no decrypted source or binary was extracted.
+
+### Directly observed in unencrypted files
+
+| Source | Finding | Android handling |
+| --- | --- | --- |
+| `Info.plist` | `NSFaceIDUsageDescription` ("Face ID keeps your days private when the lock is on."), microphone + speech-recognition usage strings (on-device hold-to-talk), `NSPhotoLibraryAddUsageDescription` (poster saving), `UIBackgroundModes = remote-notification` | App lock implemented with Android `BiometricPrompt` + device-credential fallback; speech uses the system recognizer; poster saving is not implemented because the Supporter Pack is absent. |
+| `PlugIns/DayToDayWidgets.appex` | WidgetKit extension (`app.daytoday.DayToDay.Widgets`) | Home-screen `AppWidgetProvider` with tappable items and new weather-cycle chips. |
+| `PlugIns/DayToDayMorning.appex` | Notification content extension, category `morning`, interactive notification content (`MorningViewController`) | Notifications are native Android notifications; the custom interactive notification content extension is not replicated. |
+| `Metadata.appintents/extract.actionsdata` | Public `AddToTodayIntent`; widget-internal `FinishItemIntent(itemID)`, `SetMorningIntent(weather)`, `SetEveningIntent(weather)`, `ShowWholeDayIntent` | Add-to-today launcher shortcut; widget item completion and new widget morning/evening cycling. "Show whole day" and Siri/App Intents parity are not exposed. |
+| `Info.plist` alternate icons | Seven alternates: Sorbet, Ink, Storm, Film, Earth, Snow, Rain | Supporter Pack content; not included. |
+| `zh-Hans.lproj/Localizable.strings` | 457 keys; sentence has third clause "另外，" ("Also,"), auto-note suggestion ("这句更适合放在“另外”。"), 150+ named icons and sticker sets `home/move/play/work`, timed reminder choices including "准时 / 提前 1 分钟 / 提前 1 小时 / 不提醒", delete-one-day confirmation, editable look-back typo, carry-all/let-all, time-of-day greetings, full Supporter Pack purchase/restore strings | **Implemented now:** Also category (composer chip + speaker/typed prefix detection + sentence rendering), configurable lead minutes, share/export sheet, three-way time boundaries, app lock, inline add, note area. **Not yet included:** full sticker library search/sets, single-day deletion, editing already-saved look-backs, interactive notifications, full purchase/restore content. |
+| `creator-sticker@3x.png`, `Assets.car`, `default.metallib` | Creator sticker illustration, compiled asset catalog, Metal sky shader | Original artwork is not copied. The Android icon is original; sky uses Compose Canvas, not the Metal shader. |
+
+### Remaining gaps after IPA inspection
+
+- iCloud/CloudKit sync (Android local JSON + Auto Backup instead).
+- StoreKit Supporter Pack and all paid extras: sky posters/printing/wallpapers, extra sky palettes, sticker sets, and seven alternate app icons. Settings shows the original US$9.99 card for transparency but this free port does not process payment or unlock these.
+- Complete icon catalog and search UI, lock-screen/Control Center widget surfaces, interactive notification extension, exact export file schemas, and binary-level logic/asset parity requiring a decrypted executable.

@@ -17,8 +17,10 @@ import dev.daytoday.android.engine.SentenceBuilder
 import dev.daytoday.android.engine.SkyMath
 import dev.daytoday.android.model.DayEntry
 import dev.daytoday.android.model.DayItem
+import dev.daytoday.android.model.Weather
 import dev.daytoday.android.ui.resolveLanguage
 import dev.daytoday.android.ui.stringsFor
+import dev.daytoday.android.ui.UiStrings
 import java.time.ZonedDateTime
 
 /**
@@ -33,13 +35,30 @@ class DayWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == ACTION_TOGGLE) {
-            val date = intent.getStringExtra(EXTRA_DATE) ?: return
-            val itemId = intent.getStringExtra(EXTRA_ITEM_ID) ?: return
-            runCatching {
-                DayRepository(context).toggleItem(date, itemId, ZonedDateTime.now())
+        when (intent.action) {
+            ACTION_TOGGLE -> {
+                val date = intent.getStringExtra(EXTRA_DATE) ?: return
+                val itemId = intent.getStringExtra(EXTRA_ITEM_ID) ?: return
+                runCatching {
+                    DayRepository(context).toggleItem(date, itemId, ZonedDateTime.now())
+                }
+                updateAll(context)
             }
-            updateAll(context)
+            ACTION_SET_MORNING, ACTION_SET_EVENING -> {
+                runCatching {
+                    val repo = DayRepository(context)
+                    val snapshot = repo.state.value
+                    val now = ZonedDateTime.now()
+                    val activeIso = DayLogic.iso(DayLogic.activeDate(now, snapshot.settings.dayStartTime))
+                    val entry = snapshot.days[activeIso]
+                    if (intent.action == ACTION_SET_MORNING) {
+                        repo.setMorning(activeIso, nextWeather(entry?.morning), now)
+                    } else {
+                        repo.setEnding(activeIso, nextWeather(entry?.ending), now)
+                    }
+                }
+                updateAll(context)
+            }
         }
     }
 
@@ -61,6 +80,15 @@ class DayWidgetProvider : AppWidgetProvider() {
         views.setTextColor(R.id.widget_date, (if (dark) 0xCCFFFFFF else 0xA81F1B16).toInt())
         views.setTextColor(R.id.widget_sentence, ink)
         views.setTextColor(R.id.widget_footer, (if (dark) 0xB3FFFFFF else 0x991F1B16).toInt())
+        views.setTextViewText(R.id.widget_morning, widgetWeatherLabel(lang, entry?.morning, strings, morning = true))
+        views.setTextViewText(R.id.widget_ending, widgetWeatherLabel(lang, entry?.ending, strings, morning = false))
+        views.setTextColor(R.id.widget_morning, ink)
+        views.setTextColor(R.id.widget_ending, ink)
+        val weatherFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val morningIntent = Intent(app, DayWidgetProvider::class.java).setAction(ACTION_SET_MORNING)
+        val endingIntent = Intent(app, DayWidgetProvider::class.java).setAction(ACTION_SET_EVENING)
+        views.setOnClickPendingIntent(R.id.widget_morning, PendingIntent.getBroadcast(app, 7301, morningIntent, weatherFlags))
+        views.setOnClickPendingIntent(R.id.widget_ending, PendingIntent.getBroadcast(app, 7302, endingIntent, weatherFlags))
 
         val sentence = if (entry == null) {
             strings.morningQuestion
@@ -119,8 +147,33 @@ class DayWidgetProvider : AppWidgetProvider() {
         return if (lang == "en") "${item.text} at $t" else "${item.text} $t"
     }
 
+    private fun nextWeather(current: Weather?): Weather {
+        if (current == null) return Weather.SUNNY
+        return Weather.entries[(current.ordinal + 1) % Weather.entries.size]
+    }
+
+    private fun widgetWeatherLabel(lang: String, weather: Weather?, strings: UiStrings, morning: Boolean): String {
+        val prefix = when (lang) {
+            "zh" -> if (morning) "今天" else "最后"
+            "ja" -> if (morning) "今朝" else "終わり"
+            else -> if (morning) "Today" else "Ended"
+        }
+        val value = if (weather == null) {
+            when (lang) {
+                "zh" -> "选天气"
+                "ja" -> "天気を選ぶ"
+                else -> "set weather"
+            }
+        } else {
+            strings.weatherName(weather)
+        }
+        return "$prefix · $value"
+    }
+
     companion object {
         const val ACTION_TOGGLE = "dev.daytoday.android.action.TOGGLE_WIDGET_ITEM"
+        const val ACTION_SET_MORNING = "dev.daytoday.android.action.WIDGET_SET_MORNING"
+        const val ACTION_SET_EVENING = "dev.daytoday.android.action.WIDGET_SET_EVENING"
         const val EXTRA_DATE = "date"
         const val EXTRA_ITEM_ID = "item_id"
 

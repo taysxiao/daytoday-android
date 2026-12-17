@@ -52,6 +52,15 @@ class DayLogicTest {
         assertEquals("13:40", en.time)
     }
 
+    @Test fun alsoNotesAreTheThirdSentenceCategory() {
+        val zh = DayLogic.parseItem("另外，喝多了，血压也高")
+        assertEquals(ItemKind.ALSO, zh.kind)
+        assertEquals("喝多了，血压也高", zh.text)
+        val en = DayLogic.parseItem("also, call the plumber")
+        assertEquals(ItemKind.ALSO, en.kind)
+        assertEquals("call the plumber", en.text)
+    }
+
     @Test fun customDayStartChangesWhenTodayRollsOver() {
         val now = at(2026, 12, 18, 5, 30)
         assertEquals("2026-12-17", DayLogic.iso(DayLogic.activeDate(now, "06:00")))

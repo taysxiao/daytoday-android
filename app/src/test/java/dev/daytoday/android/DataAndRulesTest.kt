@@ -57,7 +57,17 @@ class DataAndRulesTest {
                 writtenAt = "09:00",
             ),
         ),
-        settings = AppSettings(language = "zh", haptics = false, morningNudge = true),
+        settings = AppSettings(
+            language = "zh",
+            haptics = false,
+            morningNudge = true,
+            dayStartTime = "06:00",
+            eveningStartTime = "19:00",
+            autoLightTime = "06:00",
+            autoDarkTime = "21:00",
+            taskReminderMinutes = 30,
+            appLock = true,
+        ),
     )
 
     @Test fun storeRoundTripKeepsEveryField() {

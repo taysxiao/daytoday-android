@@ -56,6 +56,7 @@ interface UiStrings {
     val composerTitle: String
     val kindIntention: String
     val kindRemember: String
+    val kindAlso: String
     val composerPlaceholder: String
     val timeLabel: String
     val addTime: String
@@ -197,6 +198,7 @@ object StringsEn : UiStrings {
     override val composerTitle = "What do you mean to do?"
     override val kindIntention = "Hoping to"
     override val kindRemember = "Don’t forget"
+    override val kindAlso = "Also,"
     override val composerPlaceholder = "e.g. call Mom"
     override val timeLabel = "Time"
     override val addTime = "Add a time"
@@ -335,6 +337,7 @@ object StringsZh : UiStrings {
     override val composerTitle = "今天想做什么？"
     override val kindIntention = "还来得及"
     override val kindRemember = "别忘了"
+    override val kindAlso = "另外，"
     override val composerPlaceholder = "例如：给妈妈打电话"
     override val timeLabel = "时间"
     override val addTime = "加个时间"
@@ -473,6 +476,7 @@ object StringsJa : UiStrings {
     override val composerTitle = "今日は何をする？"
     override val kindIntention = "したいこと"
     override val kindRemember = "忘れないこと"
+    override val kindAlso = "なお、"
     override val composerPlaceholder = "例：ママに電話"
     override val timeLabel = "時刻"
     override val addTime = "時刻を追加"
