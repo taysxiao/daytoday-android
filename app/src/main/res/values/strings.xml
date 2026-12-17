@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Day to Day</string>
+    <string name="widget_label">Today\'s sentence</string>
+    <string name="widget_description">Today’s sentence as a small sky. Tap a thing to finish it.</string>
+    <string name="widget_footer">Tap a thing to finish it · open Day to Day</string>
+    <string name="notification_channel_name">Gentle nudges</string>
+    <string name="notification_channel_description">A quiet morning question, an evening nudge, or a reminder before a timed thing.</string>
+    <string name="shortcut_add_short_label">Add to today</string>
+    <string name="shortcut_add_long_label">Add something to today</string>
+</resources>

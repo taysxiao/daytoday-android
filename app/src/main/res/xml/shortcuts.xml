@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_plus"
+        android:shortcutId="add_to_today"
+        android:shortcutLongLabel="@string/shortcut_add_long_label"
+        android:shortcutShortLabel="@string/shortcut_add_short_label">
+        <intent
+            android:action="dev.daytoday.android.action.ADD_TO_TODAY"
+            android:targetClass="dev.daytoday.android.MainActivity"
+            android:targetPackage="dev.daytoday.android" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+</shortcuts>

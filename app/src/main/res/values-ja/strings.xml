@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Day to Day</string>
+    <string name="widget_label">今日の一文</string>
+    <string name="widget_description">今日の一文を小さな空に。タップするだけでひとつ終わります。</string>
+    <string name="widget_footer">タップで完了 · Day to Day を開く</string>
+    <string name="notification_channel_name">やさしいリマインダー</string>
+    <string name="notification_channel_description">朝の問いかけ、夜のひとこと、時刻つきの項目の前のリマインダー。</string>
+    <string name="shortcut_add_short_label">今日に追加</string>
+    <string name="shortcut_add_long_label">今日にひとつ追加</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Day to Day</string>
+    <string name="widget_label">今天的一句话</string>
+    <string name="widget_description">把今天的一句话放成一小片天空。点一下就能完成一件事。</string>
+    <string name="widget_footer">点一件事即可完成 · 打开 Day to Day</string>
+    <string name="notification_channel_name">轻声提醒</string>
+    <string name="notification_channel_description">早晨的一问、晚间的一句，或定时事项前的提醒。</string>
+    <string name="shortcut_add_short_label">添加到今天</string>
+    <string name="shortcut_add_long_label">往今天加一件事</string>
+</resources>
