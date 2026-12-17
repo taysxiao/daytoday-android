@@ -478,6 +478,7 @@ fun SentenceFlow(
     onItemClick: (SentenceToken) -> Unit = {},
     onItemLongClick: ((SentenceToken) -> Unit)? = null,
     onWeatherClick: ((Boolean) -> Unit)? = null,
+    onInlineAdd: (() -> Unit)? = null,
 ) {
     val palette = LocalDayPalette.current
     val gap = if (model.spaced) (fontSize.value * 0.25f).dp else 0.dp
@@ -495,6 +496,7 @@ fun SentenceFlow(
                 onItemClick = onItemClick,
                 onItemLongClick = onItemLongClick,
                 onWeatherClick = onWeatherClick,
+                onInlineAdd = onInlineAdd,
             )
         }
     }
@@ -510,6 +512,7 @@ private fun SentenceTokenView(
     onItemClick: (SentenceToken) -> Unit,
     onItemLongClick: ((SentenceToken) -> Unit)?,
     onWeatherClick: ((Boolean) -> Unit)?,
+    onInlineAdd: (() -> Unit)?,
 ) {
     val palette = LocalDayPalette.current
     val iconSize = (fontSize.value * 0.82f).dp
@@ -538,6 +541,43 @@ private fun SentenceTokenView(
         },
         label = "sentence-strike",
     )
+
+    if (token.kind == TokenKind.ADD) {
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(palette.pill)
+                .combinedClickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    role = Role.Button,
+                    onClick = { onInlineAdd?.invoke() },
+                )
+                .padding(
+                    horizontal = (fontSize.value * 0.28f).dp,
+                    vertical = (fontSize.value * 0.06f).dp,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlyphIcon(
+                glyph = token.iconGlyph ?: "plus",
+                modifier = Modifier.size((fontSize.value * 0.68f).dp),
+                tint = palette.ink,
+            )
+            Spacer(Modifier.width((fontSize.value * 0.08f).dp))
+            Text(
+                text = token.text,
+                color = palette.ink,
+                fontFamily = Jakarta,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = (fontSize.value * 0.82f).sp,
+                lineHeight = (fontSize.value * 0.96f).sp,
+                letterSpacing = (-0.2).sp,
+                maxLines = 1,
+            )
+        }
+        return
+    }
 
     if (token.kind == TokenKind.WEATHER) {
         Row(verticalAlignment = Alignment.Top) {

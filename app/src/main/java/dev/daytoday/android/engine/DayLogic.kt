@@ -32,12 +32,38 @@ object DayLogic {
     fun parseDate(value: String): LocalDate = LocalDate.parse(value, isoDate)
 
     /**
-     * A logical day stays "today" until 04:00 the next calendar morning. Thus
-     * 01:30 on 18 December still writes into the day of 17 December.
+     * A logical day starts at [dayStart] (the original default is 04:00, and
+     * the user can move it to e.g. 06:00). Before that boundary the calendar
+     * date still belongs to yesterday's sentence.
      */
-    fun activeDate(now: ZonedDateTime): LocalDate {
+    fun activeDate(
+        now: ZonedDateTime,
+        dayStart: LocalTime = LocalTime.of(DayConstants.ROLLOVER_HOUR, 0),
+    ): LocalDate {
         val calendar = now.toLocalDate()
-        return if (now.hour < DayConstants.ROLLOVER_HOUR) calendar.minusDays(1) else calendar
+        val boundary = calendar.atTime(dayStart).atZone(now.zone)
+        return if (now.isBefore(boundary)) calendar.minusDays(1) else calendar
+    }
+
+    fun activeDate(now: ZonedDateTime, dayStartTime: String): LocalDate =
+        activeDate(now, parseHhmm(dayStartTime) ?: LocalTime.of(DayConstants.ROLLOVER_HOUR, 0))
+
+    /** True once the configured evening boundary has been reached for the active day. */
+    fun isEvening(now: ZonedDateTime, eveningStartTime: String): Boolean {
+        val start = parseHhmm(eveningStartTime) ?: LocalTime.of(17, 0)
+        return !now.toLocalTime().isBefore(start)
+    }
+
+    /** Auto appearance: light from [lightTime], ink-dark from [darkTime]. */
+    fun isDarkByClock(lightTime: String, darkTime: String, now: LocalTime): Boolean {
+        val lightAt = parseHhmm(lightTime) ?: LocalTime.of(6, 0)
+        val darkAt = parseHhmm(darkTime) ?: LocalTime.of(19, 0)
+        return if (lightAt.isBefore(darkAt)) {
+            now.isBefore(lightAt) || !now.isBefore(darkAt)
+        } else {
+            // Unusual cross-midnight light window: dark between darkAt and lightAt.
+            !now.isBefore(darkAt) && now.isBefore(lightAt)
+        }
     }
 
     fun hhmm(time: LocalTime): String = "%02d:%02d".format(time.hour, time.minute)
@@ -53,12 +79,27 @@ object DayLogic {
 
     fun displayTime(time: String?, language: String): String {
         val t = parseHhmm(time ?: return "") ?: return time ?: ""
-        return if (language == "en") {
-            val hour12 = if (t.hour % 12 == 0) 12 else t.hour % 12
-            val suffix = if (t.hour < 12) "AM" else "PM"
-            "%d:%02d %s".format(hour12, t.minute, suffix)
-        } else {
-            "%02d:%02d".format(t.hour, t.minute)
+        val hour12 = if (t.hour % 12 == 0) 12 else t.hour % 12
+        return when (language) {
+            "zh" -> {
+                val period = when (t.hour) {
+                    in 0..4 -> "凌晨"
+                    5 -> "早上"
+                    in 6..11 -> "上午"
+                    12 -> "中午"
+                    in 13..17 -> "下午"
+                    else -> "晚上"
+                }
+                "%s %d:%02d".format(period, hour12, t.minute)
+            }
+            "ja" -> {
+                val period = if (t.hour < 12) "午前" else "午後"
+                "%s%d:%02d".format(period, hour12, t.minute)
+            }
+            else -> {
+                val suffix = if (t.hour < 12) "AM" else "PM"
+                "%d:%02d %s".format(hour12, t.minute, suffix)
+            }
         }
     }
 
@@ -121,6 +162,7 @@ object DayLogic {
     )
 
     private val timeRegexEn = Regex("""(?i)\s*(?:at|@)\s*(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?\b""")
+    private val timeRegexTrailing = Regex("""(?i)(?:^|\s)(\d{1,2})(?::(\d{2}))\s*(a\.?m\.?|p\.?m\.?)?\s*$""")
     private val timeRegexZh = Regex("""\s*(?:在\s*)?(凌晨|早上|上午|中午|下午|傍晚|晚上)?\s*(\d{1,2})\s*(?:[:：]|点|时|時)\s*(\d{1,2})?\s*分?""")
     private val timeRegexJa = Regex("""\s*(午前|午後)?\s*(\d{1,2})\s*(?:[:：]|時|时)\s*(\d{1,2})?\s*分?""")
 
@@ -154,6 +196,20 @@ object DayLogic {
     private fun extractTime(raw: String): Pair<String, String?> {
         // English first: a.m./p.m. and @ / at are unambiguous.
         timeRegexEn.find(raw)?.let { m ->
+            val hour = m.groupValues[1].toIntOrNull()
+            val minute = m.groupValues[2].toIntOrNull() ?: 0
+            val period = m.groupValues[3].takeIf { it.isNotBlank() }
+            if (hour != null && minute in 0..59) {
+                val h24 = if (period != null) periodTo24(hour, period) else hour
+                if (h24 in 0..23) {
+                    val without = cleanup(raw.removeRange(m.range))
+                    if (without.isNotBlank()) return without to "%02d:%02d".format(h24, minute)
+                }
+            }
+        }
+        // Also accept a trailing clock time without "at", e.g. "早饭 13:40" or
+        // "breakfast 13:40" — the form shown in the app's own walkthrough.
+        timeRegexTrailing.find(raw)?.let { m ->
             val hour = m.groupValues[1].toIntOrNull()
             val minute = m.groupValues[2].toIntOrNull() ?: 0
             val period = m.groupValues[3].takeIf { it.isNotBlank() }

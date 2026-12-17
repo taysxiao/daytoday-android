@@ -99,7 +99,7 @@ class SentenceBuilderTest {
     @Test fun chineseUsesPhraseTokensAndFullWidthStops() {
         val model = SentenceBuilder.live(entry, "zh", showEndingPrompt = false)
         assertFalse(model.spaced)
-        assertTrue(text(model).startsWith("今天醒来时是晴朗。今天想做"))
+        assertTrue(text(model).startsWith("今天是晴天。还来得及"))
         assertEquals("。", model.tokens.last().punct)
         val sunny = model.tokens.first { it.kind == TokenKind.WEATHER }
         assertEquals("晴朗", sunny.text)
@@ -113,6 +113,20 @@ class SentenceBuilderTest {
         assertEquals("どうだった？", prompt.text)
         val morning = model.tokens.first { it.kind == TokenKind.WEATHER && !it.weatherEnding }
         assertEquals("晴れ", morning.text)
+    }
+
+    @Test fun inlineAddTokenIsPlacedAfterIntentionsOnlyOnTheLivePage() {
+        val live = SentenceBuilder.live(entry, "zh", showEndingPrompt = false, inlineAddLabel = "再加一件")
+        val add = live.tokens.first { it.kind == TokenKind.ADD }
+        assertEquals("再加一件", add.text)
+        assertTrue(add.canInteract)
+        assertTrue(live.tokens.indexOf(add) > live.tokens.indexOfFirst { it.kind == TokenKind.ITEM })
+        assertTrue(SentenceBuilder.past(entry, "zh", false).tokens.none { it.kind == TokenKind.ADD })
+
+        val blank = SentenceBuilder.live(DayEntry(date = "2026-12-18"), "zh", false, inlineAddLabel = "一件事")
+        assertEquals("一件事", blank.tokens.first { it.kind == TokenKind.ADD }.text)
+        // A prompt already ends with a question mark; do not stack a full stop after it.
+        assertFalse(text(blank).contains("？。"))
     }
 
     @Test fun emptyLivePageAsksHowYouWokeUp() {

@@ -70,6 +70,7 @@ fun TodayScreen(
     val palette = LocalDayPalette.current
     val strings = LocalDayStrings.current
     val language = LocalDayLanguage.current
+    val settings = LocalDaySettings.current
     val haptics = rememberGentleHaptics()
     val todayIso = DayLogic.iso(activeDate)
     val effective = entry ?: DayEntry(date = todayIso)
@@ -78,11 +79,12 @@ fun TodayScreen(
     val total = intentions.size
     val allDone = total > 0 && doneCount == total
     val showEndingPrompt = effective.morning != null && (
-        now.hour >= 17 || allDone || effective.reflection.isNotBlank()
+        DayLogic.isEvening(now, settings.eveningStartTime) || allDone || effective.reflection.isNotBlank()
         )
+    val inlineAddLabel = if (effective.intentions.isEmpty()) strings.inlineAddOne else strings.inlineAddAnother
 
-    val liveModel: SentenceModel = remember(effective, language, showEndingPrompt) {
-        SentenceBuilder.live(effective, language, showEndingPrompt)
+    val liveModel: SentenceModel = remember(effective, language, showEndingPrompt, inlineAddLabel) {
+        SentenceBuilder.live(effective, language, showEndingPrompt, inlineAddLabel = inlineAddLabel)
     }
 
     val baseReach = if (effective.morning == null) 0f else 0.42f
@@ -104,7 +106,7 @@ fun TodayScreen(
         else -> ""
     }
 
-    val showReflectionZone = effective.ending != null || effective.reflection.isNotBlank()
+    val showReflectionZone = true
     val reflectionOrPlaceholder = effective.reflection.ifBlank { strings.oneLineAboutToday }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -177,6 +179,10 @@ fun TodayScreen(
                         effective.items.firstOrNull { it.id == token.ownerId }?.let(onEditItem)
                     },
                     onWeatherClick = { ending -> onOpenWeather(ending) },
+                    onInlineAdd = {
+                        haptics.tap()
+                        onOpenComposer(ItemKind.INTENTION)
+                    },
                 )
 
                 if (metaText.isNotBlank()) {

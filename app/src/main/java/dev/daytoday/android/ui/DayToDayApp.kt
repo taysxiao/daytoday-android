@@ -27,6 +27,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -40,18 +41,24 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.daytoday.android.DayViewModel
 import dev.daytoday.android.MainActivity
 import dev.daytoday.android.data.DataCodec
 import dev.daytoday.android.engine.DayLogic
 import dev.daytoday.android.engine.DayStateRules
+import dev.daytoday.android.engine.SentenceBuilder
+import dev.daytoday.android.model.DayEntry
 import dev.daytoday.android.model.DayItem
 import dev.daytoday.android.model.ItemKind
 import dev.daytoday.android.model.Resolution
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import java.time.LocalDate
 
 data class ComposerTarget(
     val dateIso: String,
@@ -82,6 +89,26 @@ private fun readTextLimited(context: Context, uri: Uri, maxChars: Int = 5_000_00
         }
     }.getOrNull()
 
+private fun buildTodayShareText(
+    entry: DayEntry?,
+    activeDate: LocalDate,
+    language: String,
+    strings: UiStrings,
+): String {
+    val dateLine = strings.detailDate(activeDate)
+    if (entry == null || !entry.hasVisibleText) return "$dateLine\n\n${strings.morningQuestion}"
+    val model = SentenceBuilder.live(entry, language, showEndingPrompt = false)
+    val sentence = StringBuilder()
+    model.tokens.forEachIndexed { index, token ->
+        sentence.append(token.text).append(token.punct)
+        if (model.spaced && index != model.tokens.lastIndex) sentence.append(' ')
+    }
+    return buildString {
+        append(dateLine).append("\n\n").append(sentence)
+        if (entry.reflection.isNotBlank()) append("\n\n").append(entry.reflection)
+    }
+}
+
 /**
  * Top-level application UI. It composes the Today page and Before calendar
  * with their bottom sheets, local import/export launchers, gentle speech
@@ -100,7 +127,7 @@ fun DayToDayRoot(
     val configuration = LocalConfiguration.current
     val systemLocale = configuration.locales[0]
     val language = resolveLanguage(state.settings.language, systemLocale)
-    val dark = resolveDark(state.settings.appearance, now.toLocalTime())
+    val dark = resolveDark(state.settings, now.toLocalTime())
 
     DayTheme(dark = dark, language = language, settings = state.settings) {
         val palette = LocalDayPalette.current
@@ -119,7 +146,9 @@ fun DayToDayRoot(
             }
         }
 
-        val activeDate = remember(now) { DayLogic.activeDate(now) }
+        val activeDate = remember(now, state.settings.dayStartTime) {
+            DayLogic.activeDate(now, state.settings.dayStartTime)
+        }
         val activeIso = remember(activeDate) { DayLogic.iso(activeDate) }
         val pending = remember(state, now) { DayStateRules.pendingFromYesterday(state, now) }
 
@@ -139,6 +168,34 @@ fun DayToDayRoot(
         var lookBackForDate by remember { mutableStateOf<String?>(null) }
         var pendingExport by remember { mutableStateOf<String?>(null) }
         var snackbarMessage by remember { mutableStateOf<String?>(null) }
+        var shareSheetOpen by rememberSaveable { mutableStateOf(false) }
+        var supporterPackOpen by rememberSaveable { mutableStateOf(false) }
+        var locked by remember { mutableStateOf(state.settings.appLock) }
+        var authInProgress by remember { mutableStateOf(false) }
+
+        LaunchedEffect(state.settings.appLock) {
+            if (!state.settings.appLock) locked = false
+        }
+        val lifecycleOwner = LocalLifecycleOwner.current
+        DisposableEffect(lifecycleOwner, state.settings.appLock, locked, authInProgress) {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_STOP && state.settings.appLock && !locked && !authInProgress) {
+                    locked = true
+                    showSettings = false
+                    weatherSheetOpen = false
+                    composerTarget = null
+                    reflectionOpen = false
+                    lookBackForDate = null
+                    shareSheetOpen = false
+                    supporterPackOpen = false
+                    confirmSample = false
+                    confirmClear = false
+                    carrySheetOpen = false
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        }
 
         // --- Export / import -------------------------------------------------
         val exportJsonLauncher = rememberLauncherForActivityResult(
@@ -182,6 +239,17 @@ fun DayToDayRoot(
         fun requestMarkdownExport() {
             pendingExport = viewModel.exportMarkdown()
             exportMarkdownLauncher.launch("day-to-day-${DataCodec.filenameStamp()}.md")
+        }
+
+        fun shareToday() {
+            val text = buildTodayShareText(state.days[activeIso], activeDate, language, strings)
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, text)
+            }
+            runCatching {
+                context.startActivity(Intent.createChooser(send, strings.shareToday))
+            }.onFailure { snackbarMessage = strings.exportFailed }
         }
 
         // --- Gentle speech-to-items -----------------------------------------
@@ -283,7 +351,7 @@ fun DayToDayRoot(
         }
 
         val detailEntry = selectedDateIso?.let { state.days[it] }
-        BackHandler(enabled = detailEntry != null || screen == "before") {
+        BackHandler(enabled = !locked && (detailEntry != null || screen == "before")) {
             if (detailEntry != null) selectedDateIso = null else screen = "today"
         }
 
@@ -292,10 +360,17 @@ fun DayToDayRoot(
                 .fillMaxSize()
                 .background(palette.background),
         ) {
+            if (locked) {
+                LockScreen(
+                    onUnlocked = { locked = false },
+                    onAuthStarted = { authInProgress = true },
+                    onAuthEnded = { authInProgress = false },
+                )
+            } else {
             if (detailEntry != null) {
                 DayDetailScreen(
                     entry = detailEntry,
-                    canEditYesterday = DayStateRules.canEditAsYesterday(detailEntry.date, now),
+                    canEditYesterday = DayStateRules.canEditAsYesterday(detailEntry.date, now, state.settings.dayStartTime),
                     onBack = { selectedDateIso = null },
                     onToggleItem = { id ->
                         haptics.select()
@@ -338,6 +413,7 @@ fun DayToDayRoot(
                             activeDate = activeDate,
                             onBackToToday = { screen = "today" },
                             onOpenSettings = { showSettings = true },
+                            onShareExport = { shareSheetOpen = true },
                             onOpenDay = { iso -> selectedDateIso = iso },
                             onSelectToday = { screen = "today" },
                         )
@@ -474,8 +550,34 @@ fun DayToDayRoot(
                     onImport = { importLauncher.launch(arrayOf("*/*")) },
                     onLoadSample = { confirmSample = true },
                     onClearDays = { confirmClear = true },
+                    onOpenSupporterPack = {
+                        showSettings = false
+                        supporterPackOpen = true
+                    },
                     onDismiss = { showSettings = false },
                 )
+            }
+
+            if (shareSheetOpen) {
+                ShareExportSheet(
+                    onShareToday = {
+                        shareSheetOpen = false
+                        shareToday()
+                    },
+                    onExportMarkdown = {
+                        shareSheetOpen = false
+                        requestMarkdownExport()
+                    },
+                    onExportJson = {
+                        shareSheetOpen = false
+                        requestJsonExport()
+                    },
+                    onDismiss = { shareSheetOpen = false },
+                )
+            }
+
+            if (supporterPackOpen) {
+                SupporterPackSheet(onDismiss = { supporterPackOpen = false })
             }
 
             if (confirmSample) {
@@ -528,6 +630,7 @@ fun DayToDayRoot(
                     actionColor = palette.background,
                     dismissActionContentColor = palette.background,
                 )
+            }
             }
         }
     }

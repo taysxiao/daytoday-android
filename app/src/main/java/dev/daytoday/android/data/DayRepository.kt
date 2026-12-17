@@ -123,7 +123,8 @@ class DayRepository(context: Context) {
         val cleaned = text.trim().take(2000)
         if (cleaned.isBlank()) return@mutate state
         val entry = state.days[date] ?: return@mutate state
-        val note = LookBack(id = DayLogic.newId(), date = DayLogic.iso(DayLogic.activeDate(now)), text = cleaned)
+        val active = DayLogic.activeDate(now, state.settings.dayStartTime)
+        val note = LookBack(id = DayLogic.newId(), date = DayLogic.iso(active), text = cleaned)
         state.copy(days = state.days + (date to entry.copy(lookBacks = entry.lookBacks + note)))
     }
 
@@ -139,7 +140,7 @@ class DayRepository(context: Context) {
         resolution: Resolution,
         now: ZonedDateTime = ZonedDateTime.now(),
     ): DayState = mutate(now) { state ->
-        val activeIso = DayLogic.iso(DayLogic.activeDate(now))
+        val activeIso = DayLogic.iso(DayLogic.activeDate(now, state.settings.dayStartTime))
         val from = state.days[fromDate] ?: return@mutate state
         val item = from.items.firstOrNull { it.id == itemId } ?: return@mutate state
         if (item.kind != ItemKind.INTENTION || item.done || item.resolution != null) return@mutate state

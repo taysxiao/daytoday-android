@@ -24,9 +24,10 @@ object DayStateRules {
      * let them go, or tick them off. Older unresolved items quietly let go.
      */
     fun normalize(state: DayState, now: ZonedDateTime): DayState {
-        val active = DayLogic.activeDate(now)
+        val active = DayLogic.activeDate(now, state.settings.dayStartTime)
         val activeIso = DayLogic.iso(active)
         val yesterdayIso = DayLogic.iso(active.minusDays(1))
+        val rolloverLabel = DayLogic.parseHhmm(state.settings.dayStartTime)?.let(DayLogic::hhmm) ?: ROLLOVER_LABEL
         val out = LinkedHashMap<String, DayEntry>()
 
         for ((key, original) in state.days) {
@@ -39,7 +40,7 @@ object DayStateRules {
 
             var entry = original
             if (entry.settledAt == null && entry.writtenAt != null) {
-                entry = entry.copy(settledAt = ROLLOVER_LABEL)
+                entry = entry.copy(settledAt = rolloverLabel)
             }
 
             if (key < yesterdayIso) {
@@ -64,7 +65,7 @@ object DayStateRules {
      * the items the Today screen offers to bring forward.
      */
     fun pendingFromYesterday(state: DayState, now: ZonedDateTime): PendingFromYesterday? {
-        val active = DayLogic.activeDate(now)
+        val active = DayLogic.activeDate(now, state.settings.dayStartTime)
         val yesterdayIso = DayLogic.iso(active.minusDays(1))
         val entry = state.days[yesterdayIso] ?: return null
         val pending = entry.items.filter {
@@ -74,8 +75,8 @@ object DayStateRules {
     }
 
     /** True while a past day is still yesterday in logical-day terms. */
-    fun canEditAsYesterday(dateIso: String, now: ZonedDateTime): Boolean {
-        val active = DayLogic.activeDate(now)
+    fun canEditAsYesterday(dateIso: String, now: ZonedDateTime, dayStartTime: String = "04:00"): Boolean {
+        val active = DayLogic.activeDate(now, dayStartTime)
         return dateIso == DayLogic.iso(active.minusDays(1))
     }
 }

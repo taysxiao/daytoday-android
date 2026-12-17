@@ -57,6 +57,7 @@ fun BeforeScreen(
     activeDate: LocalDate,
     onBackToToday: () -> Unit,
     onOpenSettings: () -> Unit,
+    onShareExport: () -> Unit,
     onOpenDay: (String) -> Unit,
     onSelectToday: () -> Unit,
 ) {
@@ -91,8 +92,13 @@ fun BeforeScreen(
                 .padding(horizontal = 12.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ActionPill(label = strings.today, onClick = onBackToToday)
+            ActionPill(label = "${strings.today} ↓", onClick = onBackToToday)
             Spacer(Modifier.weight(1f))
+            HeaderIconButton(
+                glyph = "send",
+                contentDescription = strings.shareExport,
+                onClick = onShareExport,
+            )
             HeaderIconButton(
                 glyph = "sliders",
                 contentDescription = strings.settingsTitle,

@@ -97,10 +97,11 @@ object DemoData {
         "The flights got cheaper a week later. Oh well.",
     )
 
-    fun days(today: LocalDate): List<DayEntry> {
+    fun days(today: LocalDate, dayStartTime: String = "04:00"): List<DayEntry> {
         val rng = Random(20261205L)
         val out = ArrayList<DayEntry>()
         val start = today.minusDays(48)
+        val settledLabel = DayLogic.parseHhmm(dayStartTime)?.let(DayLogic::hhmm) ?: "04:00"
 
         var date = start
         var templateIndex = 0
@@ -160,7 +161,7 @@ object DemoData {
                 items = items.distinctBy { it.id },
                 reflection = if (ending != null) template.reflection else "",
                 writtenAt = "%02d:%02d".format(hour, minute),
-                settledAt = "04:00",
+                settledAt = settledLabel,
                 lookBacks = if (template.lookBack != null && rng.nextInt(100) < 45 && daysAgo > 2) {
                     listOf(
                         LookBack(

@@ -45,7 +45,7 @@ class ReminderWorker(
         val state = raw?.let { runCatching { DataCodec.decodeStore(it) }.getOrNull() } ?: DayState()
         val settings = state.settings
         val lang = resolveLanguage(settings.language)
-        val activeIso = DayLogic.iso(DayLogic.activeDate(now))
+        val activeIso = DayLogic.iso(DayLogic.activeDate(now, settings.dayStartTime))
         val entry = state.days[activeIso]
 
         var title = context.getString(R.string.app_name)
@@ -56,9 +56,9 @@ class ReminderWorker(
             ReminderScheduler.KIND_MORNING -> {
                 if (entry?.morning != null || entry?.isWritten == true) return@withContext Result.success()
                 body = when (lang) {
-                    "zh" -> "早安。今天醒来时，感觉如何？"
-                    "ja" -> "おはよう。今朝の気分は？"
-                    else -> "Good morning. How did you wake up?"
+                    "zh" -> "今天的心情，是什么天气？"
+                    "ja" -> "今日の気分は、どんな天気？"
+                    else -> "What’s the weather of your mood today?"
                 }
                 requestCode = 5001
             }
@@ -66,10 +66,10 @@ class ReminderWorker(
                 if (entry?.ending != null) return@withContext Result.success()
                 val custom = settings.eveningMessage.trim()
                 body = when {
-                    custom.isNotEmpty() && custom != AppSettings().eveningMessage -> custom
-                    lang == "zh" -> "今天结束时，感觉如何？"
-                    lang == "ja" -> "今日はどんな終わり方だった？"
-                    else -> "How did today end?"
+                    custom.isNotEmpty() && custom != "How did today end?" -> custom
+                    lang == "zh" -> "现在写下来，用你的原话。"
+                    lang == "ja" -> "今、自分の言葉で書いてみて。"
+                    else -> "Now write it down, in your own words."
                 }
                 requestCode = 5002
             }
@@ -79,7 +79,9 @@ class ReminderWorker(
                 if (date != activeIso) return@withContext Result.success()
                 val item = state.days[date]?.items?.firstOrNull { it.id == itemId } ?: return@withContext Result.success()
                 if (item.done) return@withContext Result.success()
-                body = taskBody(item, lang)
+                val lead = inputData.getInt(ReminderScheduler.KEY_LEAD_MINUTES, settings.taskReminderMinutes)
+                    .coerceIn(1, 240)
+                body = taskBody(item, lang, lead)
                 requestCode = (date + itemId).hashCode()
             }
         }
@@ -88,12 +90,12 @@ class ReminderWorker(
         Result.success()
     }
 
-    private fun taskBody(item: DayItem, lang: String): String {
+    private fun taskBody(item: DayItem, lang: String, leadMinutes: Int): String {
         val t = DayLogic.displayTime(item.time, lang)
         return when (lang) {
-            "zh" -> "${item.text}，$t，还有 15 分钟。"
-            "ja" -> "${item.text}、$t。あと15分。"
-            else -> "${item.text} at $t, in 15 minutes."
+            "zh" -> "${item.text}，$t，还有 $leadMinutes 分钟。"
+            "ja" -> "${item.text}、$t。あと$leadMinutes 分。"
+            else -> "${item.text} at $t, in $leadMinutes ${if (leadMinutes == 1) "minute" else "minutes"}."
         }
     }
 

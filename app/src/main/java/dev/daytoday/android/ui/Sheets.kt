@@ -902,6 +902,47 @@ private fun SettingActionRow(
     }
 }
 
+@Composable
+private fun SettingTimeRow(
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+) {
+    val palette = LocalDayPalette.current
+    val language = LocalDayLanguage.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 2.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            color = palette.ink,
+            fontFamily = Jakarta,
+            fontWeight = FontWeight.Medium,
+            fontSize = 15.sp,
+            modifier = Modifier.weight(1f),
+        )
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(palette.pill)
+                .padding(horizontal = 13.dp, vertical = 7.dp),
+        ) {
+            Text(
+                text = DayLogic.displayTime(value, language),
+                color = palette.ink,
+                fontFamily = Jakarta,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp,
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsSheet(
@@ -912,6 +953,7 @@ fun SettingsSheet(
     onImport: () -> Unit,
     onLoadSample: () -> Unit,
     onClearDays: () -> Unit,
+    onOpenSupporterPack: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val palette = LocalDayPalette.current
@@ -920,7 +962,11 @@ fun SettingsSheet(
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var eveningDraft by remember { mutableStateOf(settings.eveningMessage) }
+    var eveningDraft by remember {
+        mutableStateOf(
+            if (settings.eveningMessage == "How did today end?" && language != "en") "" else settings.eveningMessage,
+        )
+    }
     var pendingPermissionAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -999,6 +1045,37 @@ fun SettingsSheet(
                 )
             }
 
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 14.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(palette.pill)
+                    .clickable(onClick = onOpenSupporterPack)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = strings.supporterPackTitle,
+                        color = palette.ink,
+                        fontFamily = Jakarta,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = strings.supporterPackSummary,
+                        color = palette.meta,
+                        fontFamily = Jakarta,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                GlyphIcon("arrowRight", modifier = Modifier.size(18.dp), tint = palette.meta)
+            }
+
             SectionLabel(strings.appearance)
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
                 for ((appearance, label) in listOf(
@@ -1016,12 +1093,55 @@ fun SettingsSheet(
                     )
                 }
             }
+            if (settings.appearance == Appearance.AUTO) {
+                Spacer(Modifier.height(2.dp))
+                SettingTimeRow(
+                    label = strings.lightStartsAt,
+                    value = settings.autoLightTime,
+                    onClick = { pickTime(settings.autoLightTime) { onSettings(settings.copy(autoLightTime = it)) } },
+                )
+                SettingTimeRow(
+                    label = strings.darkStartsAt,
+                    value = settings.autoDarkTime,
+                    onClick = { pickTime(settings.autoDarkTime) { onSettings(settings.copy(autoDarkTime = it)) } },
+                )
+            }
             Spacer(Modifier.height(8.dp))
             SettingSwitchRow(
                 title = strings.haptics,
                 subtitle = strings.hapticsDetail,
                 checked = settings.haptics,
                 onCheckedChange = { onSettings(settings.copy(haptics = it)) },
+            )
+
+            SectionLabel(strings.timeBoundaries)
+            SettingTimeRow(
+                label = strings.dayStartsAt,
+                value = settings.dayStartTime,
+                onClick = { pickTime(settings.dayStartTime) { onSettings(settings.copy(dayStartTime = it)) } },
+            )
+            SettingTimeRow(
+                label = strings.eveningStartsAt,
+                value = settings.eveningStartTime,
+                onClick = { pickTime(settings.eveningStartTime) { onSettings(settings.copy(eveningStartTime = it)) } },
+            )
+
+            SectionLabel(strings.lockSection)
+            SettingSwitchRow(
+                title = strings.appLock,
+                subtitle = strings.appLockDetail,
+                checked = settings.appLock,
+                onCheckedChange = { checked ->
+                    if (checked) {
+                        if (canUseAppLock(context)) {
+                            onSettings(settings.copy(appLock = true))
+                        } else {
+                            Toast.makeText(context, strings.lockUnavailable, Toast.LENGTH_LONG).show()
+                        }
+                    } else {
+                        onSettings(settings.copy(appLock = false))
+                    }
+                },
             )
 
             SectionLabel(strings.nudges)
@@ -1079,7 +1199,32 @@ fun SettingsSheet(
                 shape = RoundedCornerShape(16.dp),
                 colors = dayFieldColors(),
                 singleLine = true,
+                placeholder = {
+                    Text(strings.eveningWordsHint, color = palette.ghost, fontSize = 13.sp)
+                },
             )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = strings.taskReminderLead,
+                color = palette.meta,
+                fontFamily = Jakarta,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(start = 2.dp, bottom = 7.dp),
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                for (minutes in listOf(5, 10, 15, 30, 60)) {
+                    SelectPill(
+                        label = strings.minutesBefore(minutes),
+                        selected = settings.taskReminderMinutes == minutes,
+                        onClick = { onSettings(settings.copy(taskReminderMinutes = minutes)) },
+                        fontSize = 12,
+                    )
+                }
+            }
 
             SectionLabel(strings.languageLabel)
             FlowRow(
@@ -1138,6 +1283,115 @@ fun SettingsSheet(
                         runCatching { uriHandler.openUri(BuildConfig.PROJECT_URL) }
                     }
                     .padding(vertical = 7.dp, horizontal = 2.dp),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ShareExportSheet(
+    onShareToday: () -> Unit,
+    onExportMarkdown: () -> Unit,
+    onExportJson: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val palette = LocalDayPalette.current
+    val strings = LocalDayStrings.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = palette.card,
+        contentColor = palette.ink,
+        dragHandle = { SheetDragHandle() },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 22.dp),
+        ) {
+            Text(
+                text = strings.shareExport,
+                fontFamily = Jakarta,
+                fontWeight = FontWeight.Bold,
+                fontSize = 24.sp,
+                lineHeight = 29.sp,
+                color = palette.ink,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = strings.shareExportBody,
+                color = palette.meta,
+                fontFamily = Jakarta,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                modifier = Modifier.padding(bottom = 10.dp),
+            )
+            SettingActionRow("send", strings.shareToday, onShareToday)
+            SettingActionRow("book", strings.exportMarkdown, onExportMarkdown)
+            SettingActionRow("code", strings.exportJson, onExportJson)
+            Spacer(Modifier.height(6.dp))
+            ActionPill(
+                label = strings.close,
+                onClick = onDismiss,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SupporterPackSheet(onDismiss: () -> Unit) {
+    val palette = LocalDayPalette.current
+    val strings = LocalDayStrings.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = palette.card,
+        contentColor = palette.ink,
+        dragHandle = { SheetDragHandle() },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+        ) {
+            Text(
+                text = strings.supporterPackTitle,
+                fontFamily = Jakarta,
+                fontWeight = FontWeight.Bold,
+                fontSize = 24.sp,
+                color = palette.ink,
+            )
+            Spacer(Modifier.height(5.dp))
+            Text(
+                text = strings.supporterPackSummary,
+                color = palette.meta,
+                fontFamily = Jakarta,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = strings.supporterPackSheetBody,
+                color = palette.ink,
+                fontFamily = Jakarta,
+                fontSize = 14.sp,
+                lineHeight = 22.sp,
+            )
+            Spacer(Modifier.height(18.dp))
+            ActionPill(
+                label = strings.close,
+                onClick = onDismiss,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
             )
         }
     }

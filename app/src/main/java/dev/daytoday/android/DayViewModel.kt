@@ -69,7 +69,7 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
     fun addItem(date: String, item: DayItem, schedule: Boolean = true): DayState {
         val updated = repository.addItem(date, item, _now.value)
         if (schedule && item.time != null && !item.done) {
-            ReminderScheduler.scheduleTask(app, date, item, _now.value)
+            ReminderScheduler.scheduleTask(app, date, item, _now.value, updated.settings.taskReminderMinutes)
         }
         return updated
     }
@@ -77,9 +77,10 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
     fun addItems(date: String, items: List<DayItem>): DayState {
         var updated = state.value
         for (item in items) updated = repository.addItem(date, item, _now.value)
+        val lead = updated.settings.taskReminderMinutes
         for (item in items) {
             if (item.time != null && !item.done) {
-                ReminderScheduler.scheduleTask(app, date, item, _now.value)
+                ReminderScheduler.scheduleTask(app, date, item, _now.value, lead)
             }
         }
         return updated
@@ -92,7 +93,7 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
             if (item.done) {
                 ReminderScheduler.cancelTask(app, date, id)
             } else {
-                ReminderScheduler.scheduleTask(app, date, item, _now.value)
+                ReminderScheduler.scheduleTask(app, date, item, _now.value, updated.settings.taskReminderMinutes)
             }
         }
         return updated
@@ -110,7 +111,7 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         val updated = repository.updateItem(date, id, text, glyph, kind, time, _now.value)
         val item = updated.days[date]?.items?.firstOrNull { it.id == id }
         if (item != null && !item.done && item.time != null) {
-            ReminderScheduler.scheduleTask(app, date, item, _now.value)
+            ReminderScheduler.scheduleTask(app, date, item, _now.value, updated.settings.taskReminderMinutes)
         }
         return updated
     }
@@ -130,10 +131,12 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
             ReminderScheduler.cancelTask(app, fromDate, itemId)
         }
         if (resolution == Resolution.CARRIED && fromItem?.time != null) {
-            val activeIso = DayLogic.iso(DayLogic.activeDate(_now.value))
+            val activeIso = DayLogic.iso(DayLogic.activeDate(_now.value, updated.settings.dayStartTime))
             updated.days[activeIso]?.items
                 ?.filter { it.text == fromItem.text && it.time == fromItem.time && !it.done }
-                ?.forEach { ReminderScheduler.scheduleTask(app, activeIso, it, _now.value) }
+                ?.forEach {
+                    ReminderScheduler.scheduleTask(app, activeIso, it, _now.value, updated.settings.taskReminderMinutes)
+                }
         }
         return updated
     }
@@ -148,12 +151,21 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         ) {
             ReminderScheduler.rescheduleNudges(app, updated.settings, _now.value)
         }
+        if (old.taskReminderMinutes != settings.taskReminderMinutes) {
+            val activeIso = DayLogic.iso(DayLogic.activeDate(_now.value, updated.settings.dayStartTime))
+            updated.days[activeIso]?.items
+                ?.filter { !it.done && it.time != null }
+                ?.forEach {
+                    ReminderScheduler.scheduleTask(app, activeIso, it, _now.value, updated.settings.taskReminderMinutes)
+                }
+        }
         return updated
     }
 
     fun loadSample() {
-        val active = DayLogic.activeDate(_now.value)
-        repository.replaceDays(DemoData.days(active), _now.value)
+        val dayStart = state.value.settings.dayStartTime
+        val active = DayLogic.activeDate(_now.value, dayStart)
+        repository.replaceDays(DemoData.days(active, dayStart), _now.value)
     }
 
     fun clearDays() {
@@ -177,4 +189,3 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
     @Suppress("unused")
     private fun placeholderLookBack(date: String): LookBack? = null
 }
-

@@ -28,7 +28,10 @@ class DayLogicTest {
         assertEquals(LocalTime.of(15, 5), DayLogic.parseHhmm("15:05"))
         assertNull(DayLogic.parseHhmm("not-a-time"))
         assertEquals("3:00 PM", DayLogic.displayTime("15:00", "en"))
-        assertEquals("15:00", DayLogic.displayTime("15:00", "zh"))
+        assertEquals("下午 3:00", DayLogic.displayTime("15:00", "zh"))
+        assertEquals("凌晨 1:04", DayLogic.displayTime("01:04", "zh"))
+        assertEquals("上午 8:30", DayLogic.displayTime("08:30", "zh"))
+        assertEquals("午後3:00", DayLogic.displayTime("15:00", "ja"))
         assertEquals("08:05", DayLogic.hhmm(at(2026, 12, 18, 8, 5)))
     }
 
@@ -38,6 +41,36 @@ class DayLogicTest {
         assertEquals("15:00", parsed.time)
         assertEquals("tooth", parsed.glyph)
         assertEquals(ItemKind.INTENTION, parsed.kind)
+    }
+
+    @Test fun chineseItemWithTrailingClockTimeWorksLikeTheWalkthrough() {
+        val parsed = DayLogic.parseItem("早饭 13:40")
+        assertEquals("早饭", parsed.text)
+        assertEquals("13:40", parsed.time)
+        val en = DayLogic.parseItem("breakfast 13:40")
+        assertEquals("breakfast", en.text)
+        assertEquals("13:40", en.time)
+    }
+
+    @Test fun customDayStartChangesWhenTodayRollsOver() {
+        val now = at(2026, 12, 18, 5, 30)
+        assertEquals("2026-12-17", DayLogic.iso(DayLogic.activeDate(now, "06:00")))
+        assertEquals("2026-12-18", DayLogic.iso(DayLogic.activeDate(now, "04:00")))
+        assertEquals("2026-12-18", DayLogic.iso(DayLogic.activeDate(at(2026, 12, 18, 6, 0), "06:00")))
+    }
+
+    @Test fun eveningBoundaryAndAutoLightWindowAreConfigurable() {
+        assertTrue(DayLogic.isEvening(at(2026, 12, 18, 19, 0), "19:00"))
+        assertTrue(!DayLogic.isEvening(at(2026, 12, 18, 18, 59), "19:00"))
+        val settings = dev.daytoday.android.model.AppSettings(
+            appearance = dev.daytoday.android.model.Appearance.AUTO,
+            autoLightTime = "06:00",
+            autoDarkTime = "19:00",
+        )
+        assertTrue(DayLogic.isDarkByClock(settings.autoLightTime, settings.autoDarkTime, LocalTime.of(5, 59)))
+        assertTrue(!DayLogic.isDarkByClock(settings.autoLightTime, settings.autoDarkTime, LocalTime.of(6, 0)))
+        assertTrue(!DayLogic.isDarkByClock(settings.autoLightTime, settings.autoDarkTime, LocalTime.of(18, 59)))
+        assertTrue(DayLogic.isDarkByClock(settings.autoLightTime, settings.autoDarkTime, LocalTime.of(19, 0)))
     }
 
     @Test fun rememberedLeadInIsStrippedAndGuessed() {

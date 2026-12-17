@@ -5,7 +5,7 @@ import dev.daytoday.android.model.DayItem
 import dev.daytoday.android.model.ItemKind
 import dev.daytoday.android.model.Weather
 
-enum class TokenKind { LEAD, PLAIN, WEATHER, ITEM }
+enum class TokenKind { LEAD, PLAIN, WEATHER, ITEM, ADD }
 
 /**
  * One laid-out unit of the sentence. English emits word-sized tokens so the
@@ -43,8 +43,8 @@ data class SentenceModel(
 object WeatherWords {
     fun word(weather: Weather, language: String): String = when (language) {
         "zh" -> when (weather) {
-            Weather.SUNNY -> "晴朗"; Weather.CLEAR -> "清爽"; Weather.CLOUDY -> "多云"
-            Weather.HAZY -> "薄雾"; Weather.SNOWY -> "下雪"; Weather.RAINY -> "下雨"; Weather.STORMY -> "风暴"
+            Weather.SUNNY -> "晴天"; Weather.CLEAR -> "晴好"; Weather.CLOUDY -> "多云"
+            Weather.HAZY -> "雾天"; Weather.SNOWY -> "雪天"; Weather.RAINY -> "雨天"; Weather.STORMY -> "暴风雨"
         }
         "ja" -> when (weather) {
             Weather.SUNNY -> "晴れ"; Weather.CLEAR -> "快晴"; Weather.CLOUDY -> "くもり"
@@ -69,7 +69,7 @@ object WeatherWords {
     }
 
     fun prompt(language: String, ending: Boolean): String = when (language) {
-        "zh" -> if (ending) "怎样？" else "怎样？"
+        "zh" -> "什么天气？"
         "ja" -> if (ending) "どうだった？" else "どんな気分？"
         else -> "how?"
     }
@@ -93,10 +93,11 @@ object SentenceBuilder {
         entry: DayEntry,
         language: String,
         showEndingPrompt: Boolean,
+        inlineAddLabel: String? = null,
     ): SentenceModel {
         val lang = normalizeLanguage(language)
-        return if (lang == "en") buildEn(entry, past = false, showEndingPrompt = showEndingPrompt, canInteract = true, lang = lang)
-        else buildCjk(entry, past = false, showEndingPrompt = showEndingPrompt, canInteract = true, lang = lang)
+        return if (lang == "en") buildEn(entry, past = false, showEndingPrompt = showEndingPrompt, canInteract = true, lang = lang, inlineAddLabel = inlineAddLabel)
+        else buildCjk(entry, past = false, showEndingPrompt = showEndingPrompt, canInteract = true, lang = lang, inlineAddLabel = inlineAddLabel)
     }
 
     fun past(
@@ -105,8 +106,8 @@ object SentenceBuilder {
         canInteract: Boolean,
     ): SentenceModel {
         val lang = normalizeLanguage(language)
-        return if (lang == "en") buildEn(entry, past = true, showEndingPrompt = false, canInteract = canInteract, lang = lang)
-        else buildCjk(entry, past = true, showEndingPrompt = false, canInteract = canInteract, lang = lang)
+        return if (lang == "en") buildEn(entry, past = true, showEndingPrompt = false, canInteract = canInteract, lang = lang, inlineAddLabel = null)
+        else buildCjk(entry, past = true, showEndingPrompt = false, canInteract = canInteract, lang = lang, inlineAddLabel = null)
     }
 
     // --- English -----------------------------------------------------------
@@ -205,6 +206,16 @@ object SentenceBuilder {
             }
             punct(".")
         }
+
+        fun add(label: String) {
+            tokens += SentenceToken(
+                key = nextKey("inline-add"),
+                kind = TokenKind.ADD,
+                text = label,
+                iconGlyph = "plus",
+                canInteract = true,
+            )
+        }
     }
 
     private fun buildEn(
@@ -213,6 +224,7 @@ object SentenceBuilder {
         showEndingPrompt: Boolean,
         canInteract: Boolean,
         lang: String,
+        inlineAddLabel: String?,
     ): SentenceModel {
         val out = EnOut()
         val morning = entry.morning
@@ -235,6 +247,7 @@ object SentenceBuilder {
             out.lead(if (past) "Wanted to" else "Hoping to")
             out.itemList(entry.intentions, past, canInteract)
         }
+        if (!past && inlineAddLabel != null) out.add(inlineAddLabel)
 
         // Things not to forget.
         if (entry.remembers.isNotEmpty()) {
@@ -336,6 +349,16 @@ object SentenceBuilder {
             }
             punct(stop)
         }
+
+        fun add(label: String) {
+            tokens += SentenceToken(
+                key = nextKey("inline-add"),
+                kind = TokenKind.ADD,
+                text = label,
+                iconGlyph = "plus",
+                canInteract = true,
+            )
+        }
     }
 
     private fun buildCjk(
@@ -344,17 +367,17 @@ object SentenceBuilder {
         showEndingPrompt: Boolean,
         canInteract: Boolean,
         lang: String,
+        inlineAddLabel: String?,
     ): SentenceModel {
         val out = CjkOut(lang)
         val morning = entry.morning
 
         if (!past && morning == null) {
-            out.lead(if (lang == "zh") "今天醒来时是" else "今朝は")
+            out.lead(if (lang == "zh") "今天是" else "今朝は")
             out.weather(null, interactive = canInteract, past = false)
-            out.punct("。")
         } else if (morning != null) {
             if (lang == "zh") {
-                out.lead(if (past) "那天醒来时是" else "今天醒来时是")
+                out.lead(if (past) "那天是" else "今天是")
                 out.weather(morning, interactive = canInteract && !past, past = past)
                 out.punct("。")
             } else {
@@ -367,12 +390,13 @@ object SentenceBuilder {
         if (entry.intentions.isNotEmpty()) {
             out.lead(
                 when (lang) {
-                    "zh" -> if (past) "当时想做" else "今天想做"
+                    "zh" -> if (past) "当时想做" else "还来得及"
                     else -> if (past) "したかったこと：" else "今日したいこと："
                 },
             )
             out.itemList(entry.intentions, past, canInteract)
         }
+        if (!past && inlineAddLabel != null) out.add(inlineAddLabel)
 
         if (entry.remembers.isNotEmpty()) {
             out.lead(
@@ -387,16 +411,15 @@ object SentenceBuilder {
         if (entry.ending != null) {
             out.lead(
                 when (lang) {
-                    "zh" -> if (past) "结束时是" else "今天结束时觉得"
+                    "zh" -> if (past) "最后是" else "最后是"
                     else -> if (past) "終わりは" else "今日の終わりは"
                 },
             )
             out.weather(entry.ending, interactive = !past && canInteract, past = past, endingPrompt = true)
             out.punct("。")
         } else if (!past && showEndingPrompt) {
-            out.lead(if (lang == "zh") "今天结束时觉得" else "今日の終わりは")
+            out.lead(if (lang == "zh") "最后是" else "今日の終わりは")
             out.weather(null, interactive = canInteract, past = false, endingPrompt = true)
-            out.punct("。")
         }
 
         return SentenceModel(out.tokens, spaced = false, language = lang)

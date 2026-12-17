@@ -20,6 +20,8 @@ interface UiStrings {
     val oneLineAboutToday: String
     val tapToAddLine: String
     val allDoneRest: String
+    val inlineAddOne: String
+    val inlineAddAnother: String
     val writtenMeta: (time: String, done: Int, total: Int) -> String
     val settledMeta: (written: String, settled: String) -> String
     val weatherName: (Weather) -> String
@@ -37,6 +39,9 @@ interface UiStrings {
     val yesterdayOpenHint: String
     val addLookBack: String
     val lookBackTitle: String
+    val shareExport: String
+    val shareExportBody: String
+    val shareToday: String
 
     val beforeHeadline: String
     val beforeBody: String
@@ -81,11 +86,31 @@ interface UiStrings {
     val morningReminder: String
     val eveningReminder: String
     val eveningWords: String
+    val eveningWordsHint: String
     val languageLabel: String
     val languageSystem: String
     val languageEnglish: String
     val languageChinese: String
     val languageJapanese: String
+    val timeBoundaries: String
+    val dayStartsAt: String
+    val eveningStartsAt: String
+    val lightStartsAt: String
+    val darkStartsAt: String
+    val taskReminderLead: String
+    val minutesBefore: (Int) -> String
+    val appLock: String
+    val lockSection: String
+    val appLockDetail: String
+    val lockUnavailable: String
+    val lockedTitle: String
+    val lockedSubtitle: String
+    val unlock: String
+    val unlockPromptTitle: String
+    val unlocking: String
+    val supporterPackTitle: String
+    val supporterPackSummary: String
+    val supporterPackSheetBody: String
     val dataTitle: String
     val exportJson: String
     val exportMarkdown: String
@@ -126,9 +151,11 @@ object StringsEn : UiStrings {
     override val pullDownForBefore = "Pull down for the days before"
     override val morningQuestion = "How did you wake up?"
     override val endingQuestion = "How did today end?"
-    override val oneLineAboutToday = "One line about today?"
+    override val oneLineAboutToday = "Add a note about today…"
     override val tapToAddLine = "Tap to add a line"
     override val allDoneRest = "All done. The rest of today is yours."
+    override val inlineAddOne = "a thing"
+    override val inlineAddAnother = "one more"
     override val writtenMeta: (String, Int, Int) -> String = { time, done, total ->
         val tail = if (total > 0) " · $done of $total done" else ""
         "Written $time$tail"
@@ -151,6 +178,9 @@ object StringsEn : UiStrings {
     override val yesterdayOpenHint = "Yesterday is still open today. Tap a thing or edit a typo."
     override val addLookBack = "Add a look-back"
     override val lookBackTitle = "A dated look-back"
+    override val shareExport = "Share & export"
+    override val shareExportBody = "Share today’s sentence, or take all your days with you."
+    override val shareToday = "Share today’s sentence"
 
     override val beforeHeadline = "Each day settles into a small sky."
     override val beforeBody = "Your calendar is made of them, in the colours of how you woke up and how the day ended. Choose one to read it again. It stops at today, because tomorrow isn’t written yet."
@@ -197,6 +227,7 @@ object StringsEn : UiStrings {
     override val morningReminder = "Morning nudge"
     override val eveningReminder = "Evening nudge"
     override val eveningWords = "Evening words"
+    override val eveningWordsHint = "Now write it down, in your own words."
     override val languageLabel = "Language"
     override val languageSystem = "System"
     override val languageEnglish = "English"
@@ -216,6 +247,25 @@ object StringsEn : UiStrings {
     override val aboutBody = "An unofficial, clean-room Android adaptation of Day to Day: To do, and done (iOS 1.0.1). Local-first, with no account and no analytics. Not affiliated with the original designer."
     override val sourceAndIssues = "Source & issues"
     override val unofficialNote = "UNOFFICIAL ANDROID PORT"
+    override val timeBoundaries = "Day & light"
+    override val dayStartsAt = "Day starts at"
+    override val eveningStartsAt = "Evening starts at"
+    override val lightStartsAt = "Light starts at"
+    override val darkStartsAt = "Ink-dark starts at"
+    override val taskReminderLead = "Timed things"
+    override val minutesBefore: (Int) -> String = { m -> "$m minutes before" }
+    override val appLock = "Lock with Face ID"
+    override val lockSection = "Lock"
+    override val appLockDetail = "On Android this uses face, fingerprint, or your device lock. It locks when the app goes to the background."
+    override val lockUnavailable = "Set a secure screen lock first, then turn this on."
+    override val lockedTitle = "Your days are locked"
+    override val lockedSubtitle = "Unlock to see today and the days before."
+    override val unlock = "Unlock"
+    override val unlockPromptTitle = "Unlock Day to Day"
+    override val unlocking = "Checking…"
+    override val supporterPackTitle = "Supporter Pack"
+    override val supporterPackSummary = "Sky posters, palettes, sticker sets and app icons · US$9.99 one-time (original app)"
+    override val supporterPackSheetBody = "The original iOS app offers a one-time US$9.99 Supporter Pack that unlocks sky posters to share or print, extra palettes, sticker sets and app icons. This unofficial Android adaptation does not process payments and does not include those extra packs."
 
     override val imported: (Int) -> String = { "Imported $it ${if (it == 1) "day" else "days"}." }
     override val importFailed = "That file isn’t a Day to Day Android backup."
@@ -234,16 +284,18 @@ object StringsZh : UiStrings {
 
     override val today = "今天"
     override val before = "从前"
-    override val addToToday = "添加到今天"
-    override val addToTodayHint = "添加到今天，长按说话"
+    override val addToToday = "添加一件事"
+    override val addToTodayHint = "添加一件事，长按说话"
     override val pullDownForBefore = "下拉，看看从前的日子"
-    override val morningQuestion = "今天醒来时，感觉如何？"
-    override val endingQuestion = "今天结束时，感觉如何？"
-    override val oneLineAboutToday = "给今天留一句话？"
+    override val morningQuestion = "今天的心情，是什么天气？"
+    override val endingQuestion = "最后是什么天气？"
+    override val oneLineAboutToday = "写点什么…"
     override val tapToAddLine = "点一下，写一句"
-    override val allDoneRest = "都完成了，剩下的时间属于你。"
+    override val allDoneRest = "都做完了。今天剩下的时间，随你安排。"
+    override val inlineAddOne = "一件事"
+    override val inlineAddAnother = "再加一件"
     override val writtenMeta: (String, Int, Int) -> String = { time, done, total ->
-        val tail = if (total > 0) " · 已完成 $done / $total" else ""
+        val tail = if (total > 0) " · $total 件中完成 $done 件" else ""
         "写于 $time$tail"
     }
     override val settledMeta: (String, String) -> String = { written, settled ->
@@ -264,12 +316,15 @@ object StringsZh : UiStrings {
     override val yesterdayOpenHint = "昨天今天仍可修改：点一下完成，或改个错字。"
     override val addLookBack = "补一句回望"
     override val lookBackTitle = "写给那天的回望"
+    override val shareExport = "分享与导出"
+    override val shareExportBody = "把今天分享出去，或把全部日子带走备份。"
+    override val shareToday = "分享今天的一句话"
 
     override val beforeHeadline = "每一天，都落成一小片天空。"
     override val beforeBody = "日历由这些小小的天空组成，颜色来自你醒来时和一天结束时的天气。点开一天，可以再读一遍。它只写到今天，因为明天还没有被写下。"
-    override val monthSoFar: (Int) -> String = { n -> "这个月已写 $n 天" }
+    override val monthSoFar: (Int) -> String = { n -> "这个月写了 $n 天" }
     override val monthWritten: (Int, String) -> String = { n, w ->
-        "已写 $n 天" + if (w.isNotBlank()) " · 多为$w" else ""
+        "写了 $n 天" + if (w.isNotBlank()) " · 多为$w" else ""
     }
     override val stopsAtToday = "日历只写到今天。"
     override val emptyHistory = "还没有从前。你写下的日子，会在这里落成一小片天空。"
@@ -278,14 +333,14 @@ object StringsZh : UiStrings {
     override val writtenLegend = "写下的日子"
 
     override val composerTitle = "今天想做什么？"
-    override val kindIntention = "想做"
+    override val kindIntention = "还来得及"
     override val kindRemember = "别忘了"
     override val composerPlaceholder = "例如：给妈妈打电话"
     override val timeLabel = "时间"
     override val addTime = "加个时间"
     override val clear = "清除"
     override val glyphLabel = "小图标"
-    override val addButton = "添加到今天"
+    override val addButton = "完成"
     override val editTitle = "修改这件事"
     override val saveChanges = "保存修改"
     override val delete = "删除"
@@ -310,6 +365,7 @@ object StringsZh : UiStrings {
     override val morningReminder = "早间提醒"
     override val eveningReminder = "晚间提醒"
     override val eveningWords = "晚间提醒的话"
+    override val eveningWordsHint = "现在写下来，用你的原话。"
     override val languageLabel = "语言"
     override val languageSystem = "跟随系统"
     override val languageEnglish = "English"
@@ -329,6 +385,25 @@ object StringsZh : UiStrings {
     override val aboutBody = "这是 Day to Day: To do, and done（iOS 1.0.1）的非官方 Android 适配版，纯本地保存，没有账号，没有统计，与原设计者无隶属关系。"
     override val sourceAndIssues = "源码与问题反馈"
     override val unofficialNote = "非官方 ANDROID 适配版"
+    override val timeBoundaries = "时间节点"
+    override val dayStartsAt = "一天开始于"
+    override val eveningStartsAt = "晚上开始于"
+    override val lightStartsAt = "浅色从这时开始"
+    override val darkStartsAt = "墨黑从这时开始"
+    override val taskReminderLead = "有时间的事"
+    override val minutesBefore: (Int) -> String = { m -> "提前 $m 分钟" }
+    override val appLock = "用面容 ID 锁定"
+    override val lockSection = "锁定"
+    override val appLockDetail = "在 Android 上使用面容、指纹或设备锁屏密码；切到后台再回来时会自动上锁。"
+    override val lockUnavailable = "请先在系统设置里设置锁屏密码或生物识别，再开启锁定。"
+    override val lockedTitle = "你写下的日子已锁定"
+    override val lockedSubtitle = "解锁后才能查看今天和从前的记录。"
+    override val unlock = "解锁"
+    override val unlockPromptTitle = "解锁 Day to Day"
+    override val unlocking = "正在验证…"
+    override val supporterPackTitle = "支持者包"
+    override val supporterPackSummary = "天空海报、配色、贴纸组和 App 图标 · 原版 US$9.99 一次性买断"
+    override val supporterPackSheetBody = "原版 iOS 应用提供一次性 US$9.99 的支持者包，解锁可分享或打印的天空海报、额外配色、贴纸组和 App 图标。这个非官方 Android 适配版不处理付款，也不包含这些扩展包。"
 
     override val imported: (Int) -> String = { "已导入 $it 天。" }
     override val importFailed = "这个文件不是 Day to Day Android 的备份。"
@@ -352,9 +427,11 @@ object StringsJa : UiStrings {
     override val pullDownForBefore = "下に引いて、これまでの日々へ"
     override val morningQuestion = "今朝の気分は？"
     override val endingQuestion = "今日はどんな終わり方だった？"
-    override val oneLineAboutToday = "今日を一言で？"
+    override val oneLineAboutToday = "今日のメモを書く…"
     override val tapToAddLine = "タップして一言"
     override val allDoneRest = "全部できた。あとは自分の時間。"
+    override val inlineAddOne = "ひとつ"
+    override val inlineAddAnother = "もうひとつ"
     override val writtenMeta: (String, Int, Int) -> String = { time, done, total ->
         val tail = if (total > 0) " · $done/$total 完了" else ""
         "記録 $time$tail"
@@ -377,6 +454,9 @@ object StringsJa : UiStrings {
     override val yesterdayOpenHint = "昨日は今日中なら直せます。タップして完了、または誤字を直せます。"
     override val addLookBack = "あとから一言"
     override val lookBackTitle = "あとから見た感想"
+    override val shareExport = "共有と書き出し"
+    override val shareExportBody = "今日の一文を送るか、すべての日々をバックアップとして持ち出します。"
+    override val shareToday = "今日の一文を共有"
 
     override val beforeHeadline = "一日一日が、小さな空になる。"
     override val beforeBody = "目が覚めたときと、一日の終わりの色で、カレンダーは小さな空でできています。開けば、もう一度読めます。明日はまだ書かれていないので、カレンダーは今日で止まります。"
@@ -423,6 +503,7 @@ object StringsJa : UiStrings {
     override val morningReminder = "朝のリマインダー"
     override val eveningReminder = "夜のリマインダー"
     override val eveningWords = "夜のことば"
+    override val eveningWordsHint = "今、自分の言葉で書いてみて。"
     override val languageLabel = "言語"
     override val languageSystem = "システム"
     override val languageEnglish = "English"
@@ -442,6 +523,25 @@ object StringsJa : UiStrings {
     override val aboutBody = "Day to Day: To do, and done（iOS 1.0.1）の非公式・クリーンルーム Android アダプテーション。端末内だけで動き、アカウントも解析もありません。原作者とは関係ありません。"
     override val sourceAndIssues = "ソースと不具合報告"
     override val unofficialNote = "非公式 ANDROID ポート"
+    override val timeBoundaries = "一日の境目"
+    override val dayStartsAt = "一日の始まり"
+    override val eveningStartsAt = "夜の始まり"
+    override val lightStartsAt = "ライト開始"
+    override val darkStartsAt = "ダーク開始"
+    override val taskReminderLead = "時刻のあること"
+    override val minutesBefore: (Int) -> String = { m -> "$m 分前" }
+    override val appLock = "Face ID でロック"
+    override val lockSection = "ロック"
+    override val appLockDetail = "Android では顔・指紋・端末の画面ロックを使います。バックグラウンドに回るとロックされます。"
+    override val lockUnavailable = "先に端末の画面ロックか生体認証を設定してください。"
+    override val lockedTitle = "あなたの日々はロックされています"
+    override val lockedSubtitle = "ロックを解除すると、今日とこれまでの記録を読めます。"
+    override val unlock = "ロック解除"
+    override val unlockPromptTitle = "Day to Day のロックを解除"
+    override val unlocking = "確認中…"
+    override val supporterPackTitle = "サポーターパック"
+    override val supporterPackSummary = "空のポスター、配色、ステッカー、アプリアイコン · 元アプリは US$9.99 の買い切り"
+    override val supporterPackSheetBody = "元の iOS アプリには、US$9.99 の買い切りサポーターパックがあり、共有・印刷できる空のポスター、追加の配色、ステッカーセット、アプリアイコンが解放されます。この非公式 Android 版は支払いを扱わず、これらの追加パックも含みません。"
 
     override val imported: (Int) -> String = { "$it 日分を読み込みました。" }
     override val importFailed = "このファイルは Day to Day Android のバックアップではありません。"

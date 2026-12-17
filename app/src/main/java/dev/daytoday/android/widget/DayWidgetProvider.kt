@@ -47,7 +47,7 @@ class DayWidgetProvider : AppWidgetProvider() {
         val app = context.applicationContext
         val state = DayRepository(app).state.value
         val now = ZonedDateTime.now()
-        val active = DayLogic.activeDate(now)
+        val active = DayLogic.activeDate(now, state.settings.dayStartTime)
         val activeIso = DayLogic.iso(active)
         val entry = state.days[activeIso]
         val lang = resolveLanguage(state.settings.language)

@@ -105,15 +105,15 @@ val LocalDaySettings = compositionLocalOf { AppSettings() }
 
 fun Rgb.color(alpha: Float = 1f): Color = Color(red = this.r, green = this.g, blue = this.b, alpha = alpha)
 
-fun resolveDark(appearance: Appearance, now: LocalTime = LocalTime.now(), systemDark: Boolean = false): Boolean =
-    when (appearance) {
+fun resolveDark(settings: AppSettings, now: LocalTime = LocalTime.now()): Boolean =
+    when (settings.appearance) {
         Appearance.LIGHT -> false
         Appearance.DARK -> true
         Appearance.AUTO -> {
-            // "Light by day and ink-dark by night": the default follows the
-            // local clock, in the spirit of the original, rather than an
-            // unrelated system setting. The user can always override it.
-            now.hour < 6 || now.hour >= 19
+            // Follow the user's own day/night boundaries: light from the
+            // configured morning start, ink-dark from the configured night
+            // start. Defaults are 06:00 and 19:00.
+            dev.daytoday.android.engine.DayLogic.isDarkByClock(settings.autoLightTime, settings.autoDarkTime, now)
         }
     }
 

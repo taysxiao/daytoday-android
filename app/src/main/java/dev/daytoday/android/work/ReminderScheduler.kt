@@ -22,6 +22,7 @@ object ReminderScheduler {
     const val KEY_KIND = "kind"
     const val KEY_DATE = "date"
     const val KEY_ITEM_ID = "item_id"
+    const val KEY_LEAD_MINUTES = "lead_minutes"
     const val KIND_MORNING = "morning"
     const val KIND_EVENING = "evening"
     const val KIND_TASK = "task"
@@ -68,13 +69,15 @@ object ReminderScheduler {
         dateIso: String,
         item: DayItem,
         now: ZonedDateTime = ZonedDateTime.now(),
+        leadMinutes: Int = 15,
     ) {
         val time = DayLogic.parseHhmm(item.time ?: return) ?: return
         if (item.done) return
-        val activeIso = DayLogic.iso(DayLogic.activeDate(now))
+        val activeIso = DayLogic.iso(DayLogic.activeDate(now, context.settingsDayStart()))
         if (dateIso != activeIso) return
         val target = now.withHour(time.hour).withMinute(time.minute).withSecond(0).withNano(0)
-        val remindAt = target.minusMinutes(15)
+        val safeLead = leadMinutes.coerceIn(1, 240)
+        val remindAt = target.minusMinutes(safeLead.toLong())
         if (!remindAt.isAfter(now)) return
         val delay = java.time.Duration.between(now, remindAt).toMillis().coerceAtLeast(0L)
         val request = OneTimeWorkRequestBuilder<ReminderWorker>()
@@ -84,6 +87,7 @@ object ReminderScheduler {
                     KEY_KIND to KIND_TASK,
                     KEY_DATE to dateIso,
                     KEY_ITEM_ID to item.id,
+                    KEY_LEAD_MINUTES to safeLead,
                 ),
             )
             .addTag("daytoday-task")
@@ -98,5 +102,12 @@ object ReminderScheduler {
     fun cancelTask(context: Context, dateIso: String, itemId: String) {
         WorkManager.getInstance(context.applicationContext)
             .cancelUniqueWork(taskWorkName(dateIso, itemId))
+    }
+
+    private fun Context.settingsDayStart(): String {
+        val raw = getSharedPreferences("daytoday_store_v1", Context.MODE_PRIVATE).getString("state_json", null)
+            ?: return "04:00"
+        return runCatching { dev.daytoday.android.data.DataCodec.decodeStore(raw).settings.dayStartTime }
+            .getOrDefault("04:00")
     }
 }

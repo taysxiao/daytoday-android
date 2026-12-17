@@ -100,9 +100,22 @@ data class AppSettings(
     val eveningNudge: Boolean = false,
     /** HH:mm, 24-hour local time. */
     val eveningTime: String = "20:30",
-    val eveningMessage: String = "How did today end?",
+    /** Empty means use the localized default evening nudge. */
+    val eveningMessage: String = "",
     /** "system", "en", "zh" or "ja". */
     val language: String = "system",
+    /** HH:mm at which a new logical day starts. */
+    val dayStartTime: String = "04:00",
+    /** HH:mm from which the Today sentence offers its evening ending clause. */
+    val eveningStartTime: String = "17:00",
+    /** Auto appearance: when the light look begins. */
+    val autoLightTime: String = "06:00",
+    /** Auto appearance: when the ink-dark look begins. */
+    val autoDarkTime: String = "19:00",
+    /** Timed items remind this many minutes before their HH:mm. */
+    val taskReminderMinutes: Int = 15,
+    /** Require biometrics or the device lock screen when opening/returning. */
+    val appLock: Boolean = false,
 )
 
 /**
