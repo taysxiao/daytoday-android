@@ -91,6 +91,16 @@ The full 4×3 mesh recipe is still implemented in `SkyMath.meshColors` and unit-
 
 `SentenceFlow` lays out tokens with `FlowRow`, renders inline Reicon glyphs (or the custom green check sticker), animates a draw-with-content pen line, and dispatches taps (toggle) and long-press (edit) through token metadata. Weather tokens open the picker with `weatherEnding` telling the root which field to update.
 
+## Inline Flow Editing (Today page)
+
+- `model/InlineFlowModels.kt` defines `InlineUiMode { IDLE, EDITING_TODO, EDITING_NOTE }`, `TodoGroup { NORMAL, REMINDER }`, `InlineTodoItem(id, text, completed, group, glyph, time)` and `InlineFlowState(mode, draftTodo, noteText)`. `InlineCommit` returns an optional `addedTodo`/`savedNote`; the UI only writes `addedTodo` to `DayRepository` on commit.
+- `engine/InlineFlow.kt` maps persisted `DayEntry` items into `todoItems` (INTENTION → NORMAL, REMEMBER → REMINDER), keeps ALSO notes separate, computes stats only from NORMAL persisted items, and holds the zh/en/ja sentence copy plus the pure `inlineAccessoryHint` rules.
+- `ui/InlineTodaySentence.kt` renders the complete main sentence in one `FlowRow`. Punctuation is attached inside the same FlowRow child as its preceding item/input/weather pill so it cannot be orphaned at the start of a wrapped line. In idle the primary slot ends with a compact circle `[+]`; in `editing_todo` the last normal item carries the separator and the input row is `[transparent BasicTextField] + stop`.
+- The inline Todo field is a `BasicTextField` with no decoration border/background/padding, Jakarta SemiBold 29sp/37sp typography matching static tokens, transparent cursor/background and width measured by `TextMeasurer` from `draftTodo.ifBlank { placeholder }` (capped to the line width after punctuation reserve). Soft keyboard Done and hardware Enter both call `InlineFlowState.onReturn()`; this commits non-blank text, clears the draft and keeps editor focus. Empty Return exits. The dark Done capsule calls `onDone()`, commits, clears focus and hides the IME.
+- Tapping the note enters `editing_note`: the text is replaced in place by a borderless transparent multiline BasicTextField with matching 19sp/27sp note typography. The vertical scroll re-anchors to `maxValue` whenever the keyboard changes the viewport, so the note and the `InputAccessoryBar` stay above the IME.
+- The accessory bar is bottom-aligned with `WindowInsets.ime.union(WindowInsets.navigationBars).only(Bottom)`, giving it the exact IME top edge; the content column also applies `imePadding()` while editing. Its microcopy is derived only from `(mode, draftTodo.trim().isEmpty())`.
+- Debug-only extras `--ez edit_todo true` / `--ez edit_note true` with optional `--es inline_draft "word"` drive the screenshot passes; they are ignored during normal use.
+
 ## Persistence and backup
 
 - File: one JSON string under `state_json` in SharedPreferences `daytoday_store_v1`.
@@ -121,7 +131,7 @@ JVM-only tests cover:
 - `SentenceBuilderTest`: exact English live sentence, joins/punctuation, check/strike/tilde fields, time tokens, Chinese phrase tokens, Japanese ending prompt, blank page prompt.
 - `DataAndRulesTest`: encode/decode round-trip, JSON/Markdown export, malformed backups rejected, yesterday pending rules, older-day let-go, yesterday edit window, demo data integrity.
 
-The regular CI workflow runs the 34 JVM tests and builds both APKs. A separate manual workflow, `.github/workflows/emulator-smoke.yml`, boots an API 34 Pixel 6 emulator on GitHub's runner, installs the debug APK, launches with the documented `seed_demo` / `open_before` / `open_day_offset` / `open_composer` / `open_settings` / `lock_preview` extras, captures seven screenshots into `docs/screenshots/` (Settings is captured both at the top and after scrolling to the app-icon pack), and fails if `adb logcat` shows `FATAL EXCEPTION` or `Process: dev.daytoday.android`. Run `50162222269` completed this smoke pass with seven screenshots and no crash log.
+The regular CI workflow runs the 40 JVM tests and builds both APKs. A separate manual workflow, `.github/workflows/emulator-smoke.yml`, boots an API 34 Pixel 6 emulator on GitHub's runner, installs the debug APK, launches with the documented `seed_demo` / `open_before` / `open_day_offset` / `open_composer` / `open_settings` / `lock_preview` / `edit_todo` / `edit_note` extras, captures eleven screenshots into `docs/screenshots/` (including inline Todo empty/typing/after-Enter-commit and inline note editing), and fails if `adb logcat` shows `FATAL EXCEPTION` or `Process: dev.daytoday.android`. Run `50171407472` completed this smoke pass with eleven screenshots and no crash log; the Enter-commit screenshot shows the committed item with stats `1 of 4 done` while the cleared input remains focused.
 
 ## Deliberate non-goals
 
